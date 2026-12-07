@@ -1,0 +1,51 @@
+body {
+  background: #ffffff;
+  color: #000080;
+  font-family: "Times New Roman", Times, serif;
+  margin: 1.5em;
+}
+
+a:link {
+  color: #800080;
+}
+
+a:visited {
+  color: #ff0000;
+}
+
+.banner,
+.footer,
+.page-header {
+  text-align: center;
+}
+
+.word {
+  font-size: 1.35rem;
+  font-weight: bold;
+}
+
+.cap {
+  font-size: 1.8rem;
+}
+
+.links {
+  border: 0;
+  margin: 1.5em auto;
+  width: 36rem;
+}
+
+.links td {
+  text-align: left;
+  vertical-align: top;
+  width: 50%;
+}
+
+.page {
+  margin: 0 auto;
+  max-width: 36rem;
+  text-align: left;
+}
+
+.footer {
+  font-size: 0.85rem;
+}
