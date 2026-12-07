@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Countries</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="countries.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script defer src="countries.js"></script>
+</head>
+<body>
+  <p class="page-header"><a href="../index.html">Kristjan Nõmm</a></p>
+
+  <main class="countriesPage">
+    <h1>Countries</h1>
+
+    <div class="tabs" role="tablist" aria-label="Country maps">
+      <button
+        type="button"
+        id="tabMine"
+        class="tabButton"
+        role="tab"
+        aria-selected="true"
+        aria-controls="panelMine"
+        tabindex="0"
+      >My countries</button>
+      <button
+        type="button"
+        id="tabKristjan"
+        class="tabButton"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panelKristjan"
+        tabindex="-1"
+      >Countries Kristjan has visited</button>
+    </div>
+
+    <div id="statusMessage" class="statusMessage" role="status">
+      Loading world map...
+    </div>
+
+    <div id="errorMessage" class="errorMessage" role="alert" hidden>
+      <p id="errorText">Could not load the world map data.</p>
+      <button type="button" id="retryButton" class="actionButton">Try again</button>
+    </div>
+
+    <div
+      id="panelMine"
+      class="tabPanel"
+      role="tabpanel"
+      aria-labelledby="tabMine"
+    >
+      <div class="summaryBar">
+        <p id="mineCount" class="counter" aria-live="polite">0 countries, 0% of the world</p>
+        <div class="controls">
+          <button type="button" class="actionButton" data-zoom="in" data-map="mine">Zoom in</button>
+          <button type="button" class="actionButton" data-zoom="out" data-map="mine">Zoom out</button>
+          <button type="button" class="actionButton" data-zoom="reset" data-map="mine">Reset view</button>
+          <button type="button" id="clearButton" class="actionButton" disabled>Clear all</button>
+        </div>
+      </div>
+
+      <div id="mineMap" class="mapFrame" data-map-label="Interactive world map of your visited countries"></div>
+      <p id="mineHover" class="hoverReadout">Click a country once for visited, twice for planned, and a third time to clear.</p>
+
+      <div class="listControls">
+        <label for="countrySearch">Search countries:</label>
+        <input id="countrySearch" class="searchInput" type="search" placeholder="Filter by name" autocomplete="off">
+        <label class="filterCheckbox">
+          <input id="visitedOnly" type="checkbox">
+          Visited only
+        </label>
+      </div>
+
+      <ul id="mineList" class="countryList"></ul>
+    </div>
+
+    <div
+      id="panelKristjan"
+      class="tabPanel"
+      role="tabpanel"
+      aria-labelledby="tabKristjan"
+      hidden
+    >
+      <div class="summaryBar">
+        <p id="kristjanCount" class="counter">12 countries, 7% of the world</p>
+        <div class="controls">
+          <button type="button" class="actionButton" data-zoom="in" data-map="kristjan">Zoom in</button>
+          <button type="button" class="actionButton" data-zoom="out" data-map="kristjan">Zoom out</button>
+          <button type="button" class="actionButton" data-zoom="reset" data-map="kristjan">Reset view</button>
+        </div>
+      </div>
+
+      <div id="kristjanMap" class="mapFrame" data-map-label="Read only world map of countries Kristjan has visited"></div>
+      <p id="kristjanHover" class="hoverReadout">Hover a country to see its name.</p>
+
+      <ul id="kristjanList" class="countryList readonlyList"></ul>
+    </div>
+
+    <div id="mapTooltip" class="mapTooltip" hidden></div>
+  </main>
+
+  <p class="footer">Copyright 2026 Kristjan Nõmm</p>
+</body>
+</html>

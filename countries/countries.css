@@ -1,0 +1,261 @@
+.countriesPage {
+  margin: 0 auto;
+  max-width: 58rem;
+  text-align: left;
+}
+
+.countriesPage h1 {
+  margin-bottom: 0.6em;
+  text-align: center;
+}
+
+.tabs {
+  border-bottom: 1px solid #000080;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.tabButton {
+  background: #ffffff;
+  border: 1px solid #000080;
+  border-bottom: none;
+  color: #000080;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 0.45rem 0.9rem;
+}
+
+.tabButton:hover {
+  background: #f0f0fa;
+}
+
+.tabButton[aria-selected="true"] {
+  background: #000080;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.tabButton:focus-visible,
+.actionButton:focus-visible,
+.searchInput:focus-visible,
+.countryPath:focus-visible {
+  outline: 2px solid #800080;
+  outline-offset: 2px;
+}
+
+.statusMessage,
+.errorMessage {
+  border: 1px solid #000080;
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+}
+
+.errorMessage {
+  border-color: #800000;
+  color: #800000;
+}
+
+.errorMessage p {
+  margin: 0 0 0.6rem 0;
+}
+
+.summaryBar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  justify-content: space-between;
+  margin-bottom: 0.6rem;
+}
+
+.counter {
+  font-size: 1.15rem;
+  font-weight: bold;
+  margin: 0;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.actionButton {
+  background: #ffffff;
+  border: 1px solid #000080;
+  color: #000080;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.9rem;
+  padding: 0.25rem 0.65rem;
+}
+
+.actionButton:hover:not(:disabled) {
+  background: #f0f0fa;
+}
+
+.actionButton:disabled {
+  border-color: #9999bb;
+  color: #8888aa;
+  cursor: default;
+}
+
+.mapFrame {
+  background: #fafaff;
+  border: 1px solid #000080;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.mapFrame svg {
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
+.mapSphere {
+  fill: #ffffff;
+  stroke: #c8c8dd;
+  stroke-width: 0.75;
+}
+
+.countryPath {
+  fill: #ececf4;
+  stroke: #7a7aa3;
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.mapInteractive .countryPath {
+  cursor: pointer;
+}
+
+.mapInteractive .countryPath:hover {
+  fill: #d0d0eb;
+}
+
+.countryPath.visited {
+  fill: #000080;
+  stroke: #ffffff;
+}
+
+.mapInteractive .countryPath.visited:hover {
+  fill: #4b0082;
+}
+
+.countryPath.planned {
+  fill: #9999cc;
+  stroke: #ffffff;
+}
+
+.mapInteractive .countryPath.planned:hover {
+  fill: #7f7fbf;
+}
+
+.mapReadonly .countryPath:hover {
+  fill: #dcdcf0;
+}
+
+.mapReadonly .countryPath.visited:hover {
+  fill: #000080;
+}
+
+.countryPath.highlighted {
+  stroke: #800080;
+  stroke-width: 1.5;
+}
+
+.hoverReadout {
+  font-size: 0.95rem;
+  margin: 0.45rem 0 1rem 0;
+  min-height: 1.3em;
+}
+
+.listControls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.searchInput {
+  border: 1px solid #000080;
+  color: #000080;
+  font-family: inherit;
+  font-size: 0.95rem;
+  padding: 0.25rem 0.5rem;
+  width: 16rem;
+}
+
+.filterCheckbox {
+  align-items: center;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.countryList {
+  border: 1px solid #000080;
+  column-width: 14rem;
+  list-style: none;
+  margin: 0 0 1.5rem 0;
+  max-height: 22rem;
+  overflow-y: auto;
+  padding: 0.6rem 0.8rem;
+}
+
+.countryList li {
+  break-inside: avoid;
+  margin: 0.15rem 0;
+}
+
+.countryList label {
+  align-items: center;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.countryList input[type="checkbox"] {
+  accent-color: #000080;
+  cursor: pointer;
+}
+
+.countryList .visitedLabel {
+  font-weight: bold;
+}
+
+.countryList .plannedLabel {
+  font-style: italic;
+}
+
+.readonlyList {
+  column-width: auto;
+  max-height: none;
+}
+
+.readonlyList li {
+  padding: 0.15rem 0;
+}
+
+.emptyNote {
+  color: #555588;
+  font-style: italic;
+}
+
+.mapTooltip {
+  background: #ffffff;
+  border: 1px solid #000080;
+  color: #000080;
+  font-size: 0.9rem;
+  padding: 0.2rem 0.5rem;
+  pointer-events: none;
+  position: fixed;
+  white-space: nowrap;
+  z-index: 10;
+}

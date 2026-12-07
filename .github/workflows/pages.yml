@@ -3,6 +3,9 @@ name: Deploy static content to Pages
 on:
   push:
     branches: ["master"]
+  schedule:
+    # Every 15 minutes on weekdays, covering US market hours in both EST and EDT.
+    - cron: "*/15 13-21 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -23,6 +26,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Fetch ETF data from Yahoo Finance
+        continue-on-error: true
+        run: python3 .github/scripts/fetch_etf_data.py etf/data
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ETF Terminal</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app" class="terminal">
+        <header class="topbar">
+            <h1 class="brand">ETF <span class="brand-accent">TERMINAL</span></h1>
+            <form id="command-form" class="command" autocomplete="off">
+                <label for="command-input" class="command-prompt">CMD&gt;</label>
+                <input
+                    id="command-input"
+                    class="command-input"
+                    type="text"
+                    spellcheck="false"
+                    placeholder="SYMBOL, ADD XLK, DEL XLK, 1D 5D 1M 6M 1Y, FULL, HELP"
+                >
+                <button type="submit" class="command-go">GO</button>
+            </form>
+            <div class="status">
+                <span id="market-state" class="market-state">----</span>
+                <span id="clock" class="clock">--:--:--</span>
+                <button type="button" id="fullscreen-btn" class="key-btn">FULL</button>
+            </div>
+        </header>
+
+        <nav class="fkeys" aria-label="Function keys">
+            <button type="button" class="fkey" data-action="help"><span>F1</span> HELP</button>
+            <button type="button" class="fkey" data-action="watchlist"><span>F2</span> WATCH</button>
+            <button type="button" class="fkey" data-action="holdings"><span>F3</span> HOLD</button>
+            <button type="button" class="fkey" data-action="heatmap"><span>F4</span> HEAT</button>
+            <span id="sync-state" class="sync-state">LOCAL SESSION</span>
+        </nav>
+
+        <main id="workspace" class="workspace">
+            <section id="panel-watchlist" class="panel panel-watchlist" aria-labelledby="watchlist-title">
+                <header class="panel-head">
+                    <span class="edge-left" aria-hidden="true">+--</span>
+                    <h2 id="watchlist-title">WATCHLIST</h2>
+                    <span class="panel-rule" aria-hidden="true"></span>
+                    <span id="watchlist-count" class="panel-meta">[0]</span>
+                    <span class="edge-right" aria-hidden="true">--</span>
+                </header>
+                <div class="panel-body scroll">
+                    <table class="grid-table watchlist-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">TICKER</th>
+                                <th scope="col" class="num">LAST</th>
+                                <th scope="col" class="num">CHG</th>
+                                <th scope="col" class="num">%CHG</th>
+                                <th scope="col" class="cell-remove"><span class="sr-only">REMOVE</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="watchlist-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="column-center">
+                <section id="panel-chart" class="panel panel-chart" aria-labelledby="chart-title">
+                    <header class="panel-head">
+                        <span class="edge-left" aria-hidden="true">+--</span>
+                        <h2 id="chart-title">CHART</h2>
+                        <span class="panel-rule" aria-hidden="true"></span>
+                        <div id="range-buttons" class="range-buttons">
+                            <button type="button" class="range-btn" data-range="1d">1D</button>
+                            <button type="button" class="range-btn" data-range="5d">5D</button>
+                            <button type="button" class="range-btn" data-range="1mo">1M</button>
+                            <button type="button" class="range-btn" data-range="6mo">6M</button>
+                            <button type="button" class="range-btn" data-range="1y">1Y</button>
+                        </div>
+                        <span class="edge-right" aria-hidden="true">--</span>
+                    </header>
+                    <div id="etf-summary" class="summary"></div>
+                    <div id="chart-readout" class="chart-readout"></div>
+                    <div id="chart-wrap" class="chart-wrap">
+                        <pre id="chart" class="chart-pre" role="img" aria-label="Price chart"></pre>
+                    </div>
+                </section>
+
+                <section id="panel-holdings" class="panel panel-holdings" aria-labelledby="holdings-title">
+                    <header class="panel-head">
+                        <span class="edge-left" aria-hidden="true">+--</span>
+                        <h2 id="holdings-title">TOP HOLDINGS</h2>
+                        <span class="panel-rule" aria-hidden="true"></span>
+                        <span id="holdings-meta" class="panel-meta"></span>
+                        <span class="edge-right" aria-hidden="true">--</span>
+                    </header>
+                    <div class="holdings-layout">
+                        <div class="panel-body scroll">
+                            <table class="grid-table holdings-table">
+                                <thead>
+                                    <tr id="holdings-head">
+                                        <th scope="col"><button type="button" class="sort-btn" data-sort="symbol">TICKER</button></th>
+                                        <th scope="col"><button type="button" class="sort-btn" data-sort="name">NAME</button></th>
+                                        <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="weight">WGT</button></th>
+                                        <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="price">LAST</button></th>
+                                        <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="change">CHG</button></th>
+                                        <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="changePercent">%CHG</button></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="holdings-body"></tbody>
+                            </table>
+                        </div>
+                        <aside id="holding-detail" class="holding-detail" aria-label="Selected holding">
+                            <div id="holding-info" class="holding-info">Select a holding</div>
+                            <div class="holding-chart-pane">
+                                <div id="holding-readout" class="chart-readout chart-readout-compact"></div>
+                                <div id="holding-chart-wrap" class="holding-chart-wrap">
+                                    <pre id="holding-chart" class="holding-pre" role="img" aria-label="Selected holding chart"></pre>
+                                </div>
+                            </div>
+                        </aside>
+                    </div>
+                </section>
+            </div>
+
+            <section id="panel-heatmap" class="panel panel-heatmap" aria-labelledby="heatmap-title">
+                <header class="panel-head">
+                    <span class="edge-left" aria-hidden="true">+--</span>
+                    <h2 id="heatmap-title">HEATMAP</h2>
+                    <span class="panel-rule" aria-hidden="true"></span>
+                    <span class="panel-meta">WGT / %CHG</span>
+                    <span class="edge-right" aria-hidden="true">--</span>
+                </header>
+                <div id="treemap" class="treemap scroll"></div>
+                <div class="legend" aria-hidden="true">
+                    <span>-3%</span>
+                    <span id="legend-bar" class="legend-bar"></span>
+                    <span>+3%</span>
+                </div>
+                <div class="panel-subhead">
+                    <span class="edge-left" aria-hidden="true">+--</span>
+                    <h3>SECTORS</h3>
+                    <span class="panel-rule" aria-hidden="true"></span>
+                    <span class="edge-right" aria-hidden="true">--</span>
+                </div>
+                <div id="sectors" class="sectors scroll"></div>
+            </section>
+        </main>
+
+        <footer class="tape" aria-label="Ticker tape">
+            <div id="tape-track" class="tape-track"></div>
+        </footer>
+
+        <div id="help" class="overlay" hidden>
+            <div class="overlay-box" role="dialog" aria-modal="true" aria-labelledby="help-title">
+                <div class="panel-head overlay-head">
+                    <span class="edge-left" aria-hidden="true">+--</span>
+                    <h2 id="help-title">HELP</h2>
+                    <span class="panel-rule" aria-hidden="true"></span>
+                    <span class="panel-meta">YAHOO FINANCE</span>
+                    <span class="edge-right" aria-hidden="true">--</span>
+                </div>
+                <div class="overlay-body">
+                    <p class="help-note">Market data comes from Yahoo Finance and refreshes about every 15 minutes during US market hours. Symbols without published data fall back to demo data. Session state saves to browser storage.</p>
+                    <table class="help-table">
+                        <tbody>
+                            <tr><th scope="row">QQQ</th><td>Open an ETF or symbol</td></tr>
+                            <tr><th scope="row">ADD XLK VGT</th><td>Add one or more symbols to the watchlist</td></tr>
+                            <tr><th scope="row">DEL XLK</th><td>Remove symbols from the watchlist</td></tr>
+                            <tr><th scope="row">1D 5D 1M 6M 1Y</th><td>Change the chart range</td></tr>
+                            <tr><th scope="row">FULL or F</th><td>Toggle full screen</td></tr>
+                            <tr><th scope="row">F1 to F4</th><td>Help, watchlist, holdings, heatmap panels</td></tr>
+                            <tr><th scope="row">Arrow up/down</th><td>Move through the watchlist</td></tr>
+                            <tr><th scope="row">/</th><td>Focus the command line</td></tr>
+                            <tr><th scope="row">Esc</th><td>Close this help</td></tr>
+                        </tbody>
+                    </table>
+                    <button type="button" id="help-close" class="key-btn">[CLOSE]</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <script src="demo-data.js"></script>
+    <script src="live-data.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
