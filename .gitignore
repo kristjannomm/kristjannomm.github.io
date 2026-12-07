@@ -1,1 +1,3 @@
 etf/data/
+node_modules/
+__pycache__/

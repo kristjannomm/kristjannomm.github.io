@@ -31,8 +31,6 @@
 
   var tabMine = document.getElementById("tabMine");
   var tabKristjan = document.getElementById("tabKristjan");
-  var panelMine = document.getElementById("panelMine");
-  var panelKristjan = document.getElementById("panelKristjan");
   var tabs = [tabMine, tabKristjan];
 
   var statusMessage = document.getElementById("statusMessage");
@@ -78,7 +76,7 @@
         return new Set();
       }
       return new Set(parsed.map(String));
-    } catch (err) {
+    } catch {
       return new Set();
     }
   }
@@ -87,7 +85,7 @@
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(visitedMine)));
       window.localStorage.setItem(PLANNED_STORAGE_KEY, JSON.stringify(Array.from(plannedMine)));
-    } catch (err) {
+    } catch {
       // Ignore storage write errors in restricted browsing contexts.
     }
   }

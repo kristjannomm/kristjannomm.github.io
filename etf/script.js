@@ -189,7 +189,7 @@ function toast(message, isError = false) {
     toastTimer = setTimeout(() => dom.toast.classList.remove("is-visible"), 3500);
 }
 
-function reportError(message) {
+function showError(message) {
     if (message === state.lastError) return;
     state.lastError = message;
     toast(message, true);
@@ -348,7 +348,7 @@ async function refreshQuotes() {
         for (const result of results) Object.assign(state.quotes, result);
         state.lastError = "";
     } catch (error) {
-        reportError(`Quotes unavailable: ${error.message}`);
+        showError(`Quotes unavailable: ${error.message}`);
     }
     renderQuotes();
 }

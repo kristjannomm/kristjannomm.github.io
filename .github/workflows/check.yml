@@ -1,11 +1,15 @@
-name: Check HTML
+name: Checks
 
 on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   html:
+    name: HTML
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -14,3 +18,56 @@ jobs:
         uses: Cyb3r-Jak3/html5validator-action@v7.2.0
         with:
           root: .
+
+  javascript-css:
+    name: JavaScript and CSS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install linters
+        run: npm ci
+      - name: ESLint
+        run: npm run lint:js
+      - name: Stylelint
+        run: npm run lint:css
+
+  python:
+    name: Python
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Ruff lint
+        run: pipx run ruff check --output-format=github .
+      - name: Ruff format
+        run: pipx run ruff format --check --diff .
+      - name: Compile
+        run: python3 -m compileall -q .github/scripts
+
+  workflows:
+    name: Workflows
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install actionlint
+        run: bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.12
+      - name: actionlint
+        run: ./actionlint -color
+
+  links:
+    name: Internal links
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check links between pages
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --offline --no-progress --include-fragments "**/*.html"

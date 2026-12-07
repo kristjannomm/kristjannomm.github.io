@@ -1,0 +1,15 @@
+{
+  "name": "kristjannomm.github.io",
+  "private": true,
+  "scripts": {
+    "lint:js": "eslint .",
+    "lint:css": "stylelint \"**/*.css\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "stylelint": "^18.2.0",
+    "stylelint-config-recommended": "^19.1.0"
+  }
+}

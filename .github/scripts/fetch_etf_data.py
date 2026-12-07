@@ -8,6 +8,7 @@ OUTPUT_DIR/holdings/<SYMBOL>.json in the shapes etf/live-data.js expects.
 
 from __future__ import annotations
 
+import contextlib
 import html
 import http.cookiejar
 import json
@@ -18,7 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ETFS = ["SPY", "QQQ", "VTI", "VOO", "XLK", "ARKK"]
@@ -37,7 +38,8 @@ CHART_REQUESTS = {"1d": "5m", "5d": "15m", "1y": "1d"}
 DAILY_SLICES = {"1mo": 1, "6mo": 6}
 
 EMBEDDED_JSON_RE = re.compile(
-    r'<script type="application/json" data-sveltekit-fetched data-url="([^"]*)"[^>]*>(.*?)</script>',
+    r'<script type="application/json" data-sveltekit-fetched '
+    r'data-url="([^"]*)"[^>]*>(.*?)</script>',
     re.DOTALL,
 )
 
@@ -88,10 +90,12 @@ def fetch_series(symbol: str, chart_range: str) -> dict:
 def series_points(series: dict) -> list[list[float]]:
     timestamps = series.get("timestamp") or []
     closes = (((series.get("indicators") or {}).get("quote") or [{}])[0]).get("close") or []
-    return [[t, round(c, 4)] for t, c in zip(timestamps, closes) if c is not None]
+    return [[t, round(c, 4)] for t, c in zip(timestamps, closes, strict=False) if c is not None]
 
 
-def chart_payload(symbol: str, chart_range: str, meta: dict, previous: object, points: list) -> dict:
+def chart_payload(
+    symbol: str, chart_range: str, meta: dict, previous: object, points: list
+) -> dict:
     return {
         "symbol": symbol,
         "range": chart_range,
@@ -103,7 +107,7 @@ def chart_payload(symbol: str, chart_range: str, meta: dict, previous: object, p
 
 
 def months_before(timestamp: int, months: int) -> int:
-    moment = datetime.fromtimestamp(timestamp, timezone.utc)
+    moment = datetime.fromtimestamp(timestamp, UTC)
     month_index = moment.month - 1 - months
     year = moment.year + month_index // 12
     month = month_index % 12 + 1
@@ -241,10 +245,9 @@ def main() -> int:
         return 2
     out = Path(sys.argv[1])
 
-    try:
+    # This endpoint answers 404 but still sets the session cookie needed for quote pages.
+    with contextlib.suppress(UpstreamError):
         fetch("https://fc.yahoo.com/")
-    except UpstreamError:
-        pass  # This endpoint answers 404 but still sets the session cookie needed for quote pages.
 
     symbols = list(ETFS)
     for etf in ETFS:
