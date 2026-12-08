@@ -23,6 +23,20 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 ETFS = ["SPY", "QQQ", "VTI", "VOO", "XLK", "ARKK"]
+WATCHLIST_SYMBOLS = [
+    "KO",
+    "RHM.DE",
+    "VWRL.AS",
+    "SPYD.DE",
+    "SXR8.DE",
+    "EXSA.DE",
+    "SPYJ.DE",
+    "XAD5.DE",
+    "AASI.PA",
+    "VZLE.HM",
+    "BBTR.DE",
+    "X03G.DE",
+]
 
 SYMBOL_RE = re.compile(r"^[A-Z0-9.\-^=]{1,15}$")
 # Yahoo rejects full browser user agents from urllib (TLS fingerprint mismatch) with HTTP 429.
@@ -249,7 +263,7 @@ def main() -> int:
     with contextlib.suppress(UpstreamError):
         fetch("https://fc.yahoo.com/")
 
-    symbols = list(ETFS)
+    symbols = list(dict.fromkeys([*ETFS, *WATCHLIST_SYMBOLS]))
     for etf in ETFS:
         try:
             data = fetch_holdings(etf)

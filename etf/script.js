@@ -1,6 +1,12 @@
 "use strict";
 
-const DEFAULT_WATCHLIST = ["SPY", "QQQ", "VTI", "VOO", "XLK", "ARKK"];
+const DEFAULT_WATCHLIST = [
+    "SPY", "QQQ", "VTI", "VOO", "XLK", "ARKK",
+    "KO", "RHM.DE", "VWRL.AS", "SPYD.DE", "SXR8.DE", "EXSA.DE",
+    "SPYJ.DE", "XAD5.DE", "AASI.PA", "VZLE.HM", "BBTR.DE", "X03G.DE",
+];
+const SESSION_VERSION = 2;
+const ADDED_WATCHLIST_SYMBOLS = DEFAULT_WATCHLIST.slice(6);
 const RANGES = ["1d", "5d", "1mo", "6mo", "1y"];
 const RANGE_ALIASES = { "1D": "1d", "5D": "5d", "1M": "1mo", "6M": "6mo", "1Y": "1y" };
 const SORT_KEYS = ["symbol", "name", "weight", "price", "change", "changePercent"];
@@ -249,7 +255,7 @@ function renderLegend() {
 
 function defaultSession() {
     return {
-        version: 1,
+        version: SESSION_VERSION,
         watchlist: [...DEFAULT_WATCHLIST],
         selected: DEFAULT_WATCHLIST[0],
         selectedHolding: null,
@@ -265,9 +271,13 @@ function sanitizeSession(input) {
     const session = defaultSession();
     if (!input || typeof input !== "object") return session;
     if (Array.isArray(input.watchlist)) {
-        session.watchlist = unique(
-            input.watchlist.map((s) => String(s).toUpperCase()).filter((s) => SYMBOL_RE.test(s))
-        ).slice(0, MAX_WATCHLIST);
+        const savedWatchlist = input.watchlist
+            .map((s) => String(s).toUpperCase())
+            .filter((s) => SYMBOL_RE.test(s));
+        const migratedWatchlist = Number(input.version) < SESSION_VERSION
+            ? [...savedWatchlist, ...ADDED_WATCHLIST_SYMBOLS]
+            : savedWatchlist;
+        session.watchlist = unique(migratedWatchlist).slice(0, MAX_WATCHLIST);
     }
     if (typeof input.selected === "string" && SYMBOL_RE.test(input.selected)) {
         session.selected = input.selected;
