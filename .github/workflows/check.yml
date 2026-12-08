@@ -47,6 +47,8 @@ jobs:
         run: pipx run ruff check --output-format=github .
       - name: Ruff format
         run: pipx run ruff format --check --diff .
+      - name: Check ETF watchlist symbols
+        run: python3 .github/scripts/check_etf_watchlist.py
       - name: Compile
         run: python3 -m compileall -q .github/scripts
 

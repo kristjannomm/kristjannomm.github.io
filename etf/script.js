@@ -1,12 +1,12 @@
 "use strict";
 
-const DEFAULT_WATCHLIST = [
-    "SPY", "QQQ", "VTI", "VOO", "XLK", "ARKK",
+const BASE_WATCHLIST = ["SPY", "QQQ", "VTI", "VOO", "XLK", "ARKK"];
+const ADDED_WATCHLIST_SYMBOLS = [
     "KO", "RHM.DE", "VWRL.AS", "SPYD.DE", "SXR8.DE", "EXSA.DE",
     "SPYJ.DE", "XAD5.DE", "AASI.PA", "VZLE.HM", "BBTR.DE", "X03G.DE",
 ];
+const DEFAULT_WATCHLIST = [...BASE_WATCHLIST, ...ADDED_WATCHLIST_SYMBOLS];
 const SESSION_VERSION = 2;
-const ADDED_WATCHLIST_SYMBOLS = DEFAULT_WATCHLIST.slice(6);
 const RANGES = ["1d", "5d", "1mo", "6mo", "1y"];
 const RANGE_ALIASES = { "1D": "1d", "5D": "5d", "1M": "1mo", "6M": "6mo", "1Y": "1y" };
 const SORT_KEYS = ["symbol", "name", "weight", "price", "change", "changePercent"];
