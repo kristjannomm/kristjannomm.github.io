@@ -19,6 +19,22 @@ a:visited {
   text-align: center;
 }
 
+.languageToggle {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  font: inherit;
+  margin: 1em auto;
+  padding: 0;
+}
+
+.languageToggle:focus-visible {
+  outline: 2px solid #800080;
+  outline-offset: 4px;
+}
+
 .word {
   font-size: 1.35rem;
   font-weight: bold;

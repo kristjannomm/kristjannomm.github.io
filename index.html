@@ -1,34 +1,35 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-i18n-title="home.title">
 <head>
   <meta charset="utf-8">
   <title>Kristjan Nõmm</title>
   <link rel="stylesheet" href="style.css">
+  <script defer src="i18n.js"></script>
 </head>
 <body>
-  <p class="banner">
+  <button type="button" class="banner languageToggle" data-language-toggle data-i18n-attr="aria-label:home.languageToggle">
     <span class="word"><span class="cap">K</span>RISTJAN</span>
     <span class="word"><span class="cap">N</span>ÕMM</span>
-  </p>
+  </button>
 
   <table class="links">
     <tr>
       <td>
         <ul>
-          <li><a href="blog/index.html">Blog &amp; Projects</a></li>
-          <li><a href="countries/index.html">Countries</a></li>
-          <li><a href="etf/index.html">ETF terminal</a></li>
+          <li><a href="blog/index.html" data-i18n="home.blog">Blog &amp; Projects</a></li>
+          <li><a href="countries/index.html" data-i18n="home.countries">Countries</a></li>
+          <li><a href="etf/index.html" data-i18n="home.etf">ETF terminal</a></li>
         </ul>
       </td>
       <td>
         <ul>
           <li><a href="https://github.com/kristjannomm">GitHub</a></li>
-          <li><a href="credits/index.html">Credits</a></li>
+          <li><a href="credits/index.html" data-i18n="home.credits">Credits</a></li>
         </ul>
       </td>
     </tr>
   </table>
 
-  <p class="footer">Copyright 2026 Kristjan Nõmm</p>
+  <p class="footer" data-i18n="common.copyright">Copyright 2026 Kristjan Nõmm</p>
 </body>
 </html>

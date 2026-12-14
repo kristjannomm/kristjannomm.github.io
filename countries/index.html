@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-i18n-title="countries.title">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Countries</title>
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="countries.css">
+  <script defer src="../i18n.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script defer src="countries.js"></script>
@@ -14,9 +15,9 @@
   <p class="page-header"><a href="../index.html">Kristjan Nõmm</a></p>
 
   <main class="countriesPage">
-    <h1>Countries</h1>
+    <h1 data-i18n="countries.title">Countries</h1>
 
-    <div class="tabs" role="tablist" aria-label="Country maps">
+    <div class="tabs" role="tablist" aria-label="Country maps" data-i18n-attr="aria-label:countries.tabs">
       <button
         type="button"
         id="tabMine"
@@ -25,6 +26,7 @@
         aria-selected="true"
         aria-controls="panelMine"
         tabindex="0"
+        data-i18n="countries.mineTab"
       >My countries</button>
       <button
         type="button"
@@ -34,16 +36,27 @@
         aria-selected="false"
         aria-controls="panelKristjan"
         tabindex="-1"
+        data-i18n="countries.kristjanTab"
       >Countries Kristjan has visited</button>
+      <button
+        type="button"
+        id="tabDestinations"
+        class="tabButton"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panelDestinations"
+        tabindex="-1"
+        data-i18n="countries.destinationsTab"
+      >Regions &amp; cities</button>
     </div>
 
-    <div id="statusMessage" class="statusMessage" role="status">
+    <div id="statusMessage" class="statusMessage" role="status" data-i18n="countries.loading">
       Loading world map...
     </div>
 
     <div id="errorMessage" class="errorMessage" role="alert" hidden>
-      <p id="errorText">Could not load the world map data.</p>
-      <button type="button" id="retryButton" class="actionButton">Try again</button>
+      <p id="errorText" data-i18n="countries.loadError">Could not load the world map data.</p>
+      <button type="button" id="retryButton" class="actionButton" data-i18n="common.retry">Try again</button>
     </div>
 
     <div
@@ -53,24 +66,24 @@
       aria-labelledby="tabMine"
     >
       <div class="summaryBar">
-        <p id="mineCount" class="counter" aria-live="polite">0 countries, 0% of the world</p>
+        <p id="mineCount" class="counter" aria-live="polite" data-i18n="countries.mineInitialCount">0 countries, 0% of the world</p>
         <div class="controls">
-          <button type="button" class="actionButton" data-zoom="in" data-map="mine">Zoom in</button>
-          <button type="button" class="actionButton" data-zoom="out" data-map="mine">Zoom out</button>
-          <button type="button" class="actionButton" data-zoom="reset" data-map="mine">Reset view</button>
-          <button type="button" id="clearButton" class="actionButton" disabled>Clear all</button>
+          <button type="button" class="actionButton" data-zoom="in" data-map="mine" data-i18n="countries.zoomIn">Zoom in</button>
+          <button type="button" class="actionButton" data-zoom="out" data-map="mine" data-i18n="countries.zoomOut">Zoom out</button>
+          <button type="button" class="actionButton" data-zoom="reset" data-map="mine" data-i18n="countries.resetView">Reset view</button>
+          <button type="button" id="clearButton" class="actionButton" disabled data-i18n="countries.clearAll">Clear all</button>
         </div>
       </div>
 
-      <div id="mineMap" class="mapFrame" data-map-label="Interactive world map of your visited countries"></div>
-      <p id="mineHover" class="hoverReadout">Click a country once for visited, twice for planned, and a third time to clear.</p>
+      <div id="mineMap" class="mapFrame" data-map-label="Interactive world map of your visited countries" data-i18n-attr="data-map-label:countries.myMapLabel"></div>
+      <p id="mineHover" class="hoverReadout" data-i18n="countries.mineHint">Click a country once for visited, twice for planned, and a third time to clear.</p>
 
       <div class="listControls">
-        <label for="countrySearch">Search countries:</label>
-        <input id="countrySearch" class="searchInput" type="search" placeholder="Filter by name" autocomplete="off">
+        <label for="countrySearch" data-i18n="countries.searchLabel">Search countries:</label>
+        <input id="countrySearch" class="searchInput" type="search" placeholder="Filter by name" data-i18n-attr="placeholder:countries.searchPlaceholder" autocomplete="off">
         <label class="filterCheckbox">
           <input id="visitedOnly" type="checkbox">
-          Visited only
+          <span data-i18n="countries.visitedOnly">Visited only</span>
         </label>
       </div>
 
@@ -85,23 +98,57 @@
       hidden
     >
       <div class="summaryBar">
-        <p id="kristjanCount" class="counter">12 countries, 7% of the world</p>
+        <p id="kristjanCount" class="counter" data-i18n="countries.kristjanInitialCount">12 countries, 7% of the world</p>
         <div class="controls">
-          <button type="button" class="actionButton" data-zoom="in" data-map="kristjan">Zoom in</button>
-          <button type="button" class="actionButton" data-zoom="out" data-map="kristjan">Zoom out</button>
-          <button type="button" class="actionButton" data-zoom="reset" data-map="kristjan">Reset view</button>
+          <button type="button" class="actionButton" data-zoom="in" data-map="kristjan" data-i18n="countries.zoomIn">Zoom in</button>
+          <button type="button" class="actionButton" data-zoom="out" data-map="kristjan" data-i18n="countries.zoomOut">Zoom out</button>
+          <button type="button" class="actionButton" data-zoom="reset" data-map="kristjan" data-i18n="countries.resetView">Reset view</button>
         </div>
       </div>
 
-      <div id="kristjanMap" class="mapFrame" data-map-label="Read only world map of countries Kristjan has visited"></div>
-      <p id="kristjanHover" class="hoverReadout">Hover a country to see its name.</p>
+      <div id="kristjanMap" class="mapFrame" data-map-label="Read only world map of countries Kristjan has visited" data-i18n-attr="data-map-label:countries.kristjanMapLabel"></div>
+      <p id="kristjanHover" class="hoverReadout" data-i18n="countries.kristjanHint">Hover a country to see its name.</p>
 
       <ul id="kristjanList" class="countryList readonlyList"></ul>
+    </div>
+
+    <div
+      id="panelDestinations"
+      class="tabPanel"
+      role="tabpanel"
+      aria-labelledby="tabDestinations"
+      hidden
+    >
+      <div class="summaryBar">
+        <p id="destinationCount" class="counter" aria-live="polite">0 visited, 0 planned</p>
+        <div class="controls">
+          <button type="button" class="actionButton" data-zoom="in" data-map="destinations" data-i18n="countries.zoomIn">Zoom in</button>
+          <button type="button" class="actionButton" data-zoom="out" data-map="destinations" data-i18n="countries.zoomOut">Zoom out</button>
+          <button type="button" class="actionButton" data-zoom="reset" data-map="destinations" data-i18n="countries.resetView">Reset view</button>
+          <button type="button" id="clearDestinationsButton" class="actionButton" disabled data-i18n="countries.clearAll">Clear all</button>
+        </div>
+      </div>
+
+      <div id="destinationsMap" class="mapFrame" data-map-label="Interactive map of European regions and visited cities" data-i18n-attr="data-map-label:countries.destinationsMapLabel"></div>
+      <p id="destinationsHover" class="hoverReadout" data-i18n="countries.destinationHint">Click a region or city once for visited, twice for planned, and a third time to clear.</p>
+
+      <div class="listControls">
+        <label for="destinationSearch" data-i18n="countries.searchDestinations">Search regions and cities:</label>
+        <input id="destinationSearch" class="searchInput" type="search" placeholder="Filter by name" data-i18n-attr="placeholder:countries.searchPlaceholder" autocomplete="off">
+        <label for="destinationType" data-i18n="countries.typeLabel">Type:</label>
+        <select id="destinationType" class="searchInput">
+          <option value="all" data-i18n="countries.allTypes">All locations</option>
+          <option value="region" data-i18n="countries.regions">Regions</option>
+          <option value="city" data-i18n="countries.cities">Cities</option>
+        </select>
+      </div>
+      <ul id="destinationsList" class="countryList"></ul>
+      <p class="dataCredit"><a href="DATA.md" data-i18n="countries.dataCredit">Boundary data: Natural Earth (public domain); city locations are curated.</a></p>
     </div>
 
     <div id="mapTooltip" class="mapTooltip" hidden></div>
   </main>
 
-  <p class="footer">Copyright 2026 Kristjan Nõmm</p>
+  <p class="footer" data-i18n="common.copyright">Copyright 2026 Kristjan Nõmm</p>
 </body>
 </html>

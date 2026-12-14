@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-i18n-title="etf.title">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,6 +18,7 @@
                     type="text"
                     spellcheck="false"
                     placeholder="SYMBOL, ADD XLK, DEL XLK, 1D 5D 1M 6M 1Y, FULL, HELP"
+                    data-i18n-attr="placeholder:etf.commandPlaceholder"
                 >
                 <button type="submit" class="command-go">GO</button>
             </form>
@@ -28,19 +29,19 @@
             </div>
         </header>
 
-        <nav class="fkeys" aria-label="Function keys">
-            <button type="button" class="fkey" data-action="help"><span>F1</span> HELP</button>
-            <button type="button" class="fkey" data-action="watchlist"><span>F2</span> WATCH</button>
-            <button type="button" class="fkey" data-action="holdings"><span>F3</span> HOLD</button>
-            <button type="button" class="fkey" data-action="heatmap"><span>F4</span> HEAT</button>
-            <span id="sync-state" class="sync-state">LOCAL SESSION</span>
+        <nav class="fkeys" aria-label="Function keys" data-i18n-attr="aria-label:etf.functionKeys">
+            <button type="button" class="fkey" data-action="help"><span>F1</span> <span data-i18n="etf.help">HELP</span></button>
+            <button type="button" class="fkey" data-action="watchlist"><span>F2</span> <span data-i18n="etf.watch">WATCH</span></button>
+            <button type="button" class="fkey" data-action="holdings"><span>F3</span> <span data-i18n="etf.hold">HOLD</span></button>
+            <button type="button" class="fkey" data-action="heatmap"><span>F4</span> <span data-i18n="etf.heat">HEAT</span></button>
+            <span id="sync-state" class="sync-state" data-i18n="etf.localSession">LOCAL SESSION</span>
         </nav>
 
         <main id="workspace" class="workspace">
             <section id="panel-watchlist" class="panel panel-watchlist" aria-labelledby="watchlist-title">
                 <header class="panel-head">
                     <span class="edge-left" aria-hidden="true">+--</span>
-                    <h2 id="watchlist-title">WATCHLIST</h2>
+                        <h2 id="watchlist-title" data-i18n="etf.watchlist">WATCHLIST</h2>
                     <span class="panel-rule" aria-hidden="true"></span>
                     <span id="watchlist-count" class="panel-meta">[0]</span>
                     <span class="edge-right" aria-hidden="true">--</span>
@@ -49,11 +50,11 @@
                     <table class="grid-table watchlist-table">
                         <thead>
                             <tr>
-                                <th scope="col">TICKER</th>
-                                <th scope="col" class="num">LAST</th>
-                                <th scope="col" class="num">CHG</th>
-                                <th scope="col" class="num">%CHG</th>
-                                <th scope="col" class="cell-remove"><span class="sr-only">REMOVE</span></th>
+                                <th scope="col" data-i18n="etf.ticker">TICKER</th>
+                                <th scope="col" class="num" data-i18n="etf.last">LAST</th>
+                                <th scope="col" class="num" data-i18n="etf.change">CHG</th>
+                                <th scope="col" class="num" data-i18n="etf.changePercent">%CHG</th>
+                                <th scope="col" class="cell-remove"><span class="sr-only" data-i18n="etf.remove">REMOVE</span></th>
                             </tr>
                         </thead>
                         <tbody id="watchlist-body"></tbody>
@@ -79,14 +80,14 @@
                     <div id="etf-summary" class="summary"></div>
                     <div id="chart-readout" class="chart-readout"></div>
                     <div id="chart-wrap" class="chart-wrap">
-                        <pre id="chart" class="chart-pre" role="img" aria-label="Price chart"></pre>
+                        <pre id="chart" class="chart-pre" role="img" aria-label="Price chart" data-i18n-attr="aria-label:etf.chart"></pre>
                     </div>
                 </section>
 
                 <section id="panel-holdings" class="panel panel-holdings" aria-labelledby="holdings-title">
                     <header class="panel-head">
                         <span class="edge-left" aria-hidden="true">+--</span>
-                        <h2 id="holdings-title">TOP HOLDINGS</h2>
+                        <h2 id="holdings-title" data-i18n="etf.topHoldings">TOP HOLDINGS</h2>
                         <span class="panel-rule" aria-hidden="true"></span>
                         <span id="holdings-meta" class="panel-meta"></span>
                         <span class="edge-right" aria-hidden="true">--</span>
@@ -96,23 +97,23 @@
                             <table class="grid-table holdings-table">
                                 <thead>
                                     <tr id="holdings-head">
-                                        <th scope="col"><button type="button" class="sort-btn" data-sort="symbol">TICKER</button></th>
-                                        <th scope="col"><button type="button" class="sort-btn" data-sort="name">NAME</button></th>
-                                        <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="weight">WGT</button></th>
-                                        <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="price">LAST</button></th>
-                                        <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="change">CHG</button></th>
-                                        <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="changePercent">%CHG</button></th>
+                                        <th scope="col"><button type="button" class="sort-btn" data-sort="symbol" data-i18n="etf.ticker">TICKER</button></th>
+                                        <th scope="col"><button type="button" class="sort-btn" data-sort="name" data-i18n="etf.name">NAME</button></th>
+                                        <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="weight" data-i18n="etf.weight">WGT</button></th>
+                                        <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="price" data-i18n="etf.last">LAST</button></th>
+                                        <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="change" data-i18n="etf.change">CHG</button></th>
+                                        <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="changePercent" data-i18n="etf.changePercent">%CHG</button></th>
                                     </tr>
                                 </thead>
                                 <tbody id="holdings-body"></tbody>
                             </table>
                         </div>
-                        <aside id="holding-detail" class="holding-detail" aria-label="Selected holding">
-                            <div id="holding-info" class="holding-info">Select a holding</div>
+                        <aside id="holding-detail" class="holding-detail" aria-label="Selected holding" data-i18n-attr="aria-label:etf.selectedHolding">
+                            <div id="holding-info" class="holding-info" data-i18n="etf.selectHolding">Select a holding</div>
                             <div class="holding-chart-pane">
                                 <div id="holding-readout" class="chart-readout chart-readout-compact"></div>
                                 <div id="holding-chart-wrap" class="holding-chart-wrap">
-                                    <pre id="holding-chart" class="holding-pre" role="img" aria-label="Selected holding chart"></pre>
+                                    <pre id="holding-chart" class="holding-pre" role="img" aria-label="Selected holding chart" data-i18n-attr="aria-label:etf.selectedHoldingChart"></pre>
                                 </div>
                             </div>
                         </aside>
@@ -123,9 +124,9 @@
             <section id="panel-heatmap" class="panel panel-heatmap" aria-labelledby="heatmap-title">
                 <header class="panel-head">
                     <span class="edge-left" aria-hidden="true">+--</span>
-                    <h2 id="heatmap-title">HEATMAP</h2>
+                        <h2 id="heatmap-title" data-i18n="etf.heatmap">HEATMAP</h2>
                     <span class="panel-rule" aria-hidden="true"></span>
-                    <span class="panel-meta">WGT / %CHG</span>
+                    <span class="panel-meta" data-i18n="etf.weightChange">WGT / %CHG</span>
                     <span class="edge-right" aria-hidden="true">--</span>
                 </header>
                 <div id="treemap" class="treemap scroll"></div>
@@ -136,7 +137,7 @@
                 </div>
                 <div class="panel-subhead">
                     <span class="edge-left" aria-hidden="true">+--</span>
-                    <h3>SECTORS</h3>
+                    <h3 data-i18n="etf.sectors">SECTORS</h3>
                     <span class="panel-rule" aria-hidden="true"></span>
                     <span class="edge-right" aria-hidden="true">--</span>
                 </div>
@@ -144,7 +145,7 @@
             </section>
         </main>
 
-        <footer class="tape" aria-label="Ticker tape">
+        <footer class="tape" aria-label="Ticker tape" data-i18n-attr="aria-label:etf.tickerTape">
             <div id="tape-track" class="tape-track"></div>
         </footer>
 
@@ -152,27 +153,27 @@
             <div class="overlay-box" role="dialog" aria-modal="true" aria-labelledby="help-title">
                 <div class="panel-head overlay-head">
                     <span class="edge-left" aria-hidden="true">+--</span>
-                    <h2 id="help-title">HELP</h2>
+                    <h2 id="help-title" data-i18n="etf.help">HELP</h2>
                     <span class="panel-rule" aria-hidden="true"></span>
                     <span class="panel-meta">YAHOO FINANCE</span>
                     <span class="edge-right" aria-hidden="true">--</span>
                 </div>
                 <div class="overlay-body">
-                    <p class="help-note">Market data comes from Yahoo Finance and refreshes about every 15 minutes during US market hours. Symbols without published data fall back to demo data. Session state saves to browser storage.</p>
+                    <p class="help-note" data-i18n="etf.helpNote">Market data comes from Yahoo Finance and refreshes about every 15 minutes during US market hours. Symbols without published data fall back to demo data. Session state saves to browser storage.</p>
                     <table class="help-table">
                         <tbody>
-                            <tr><th scope="row">QQQ</th><td>Open an ETF or symbol</td></tr>
-                            <tr><th scope="row">ADD XLK VGT</th><td>Add one or more symbols to the watchlist</td></tr>
-                            <tr><th scope="row">DEL XLK</th><td>Remove symbols from the watchlist</td></tr>
-                            <tr><th scope="row">1D 5D 1M 6M 1Y</th><td>Change the chart range</td></tr>
-                            <tr><th scope="row">FULL or F</th><td>Toggle full screen</td></tr>
-                            <tr><th scope="row">F1 to F4</th><td>Help, watchlist, holdings, heatmap panels</td></tr>
-                            <tr><th scope="row">Arrow up/down</th><td>Move through the watchlist</td></tr>
-                            <tr><th scope="row">/</th><td>Focus the command line</td></tr>
-                            <tr><th scope="row">Esc</th><td>Close this help</td></tr>
+                            <tr><th scope="row">QQQ</th><td data-i18n="etf.openSymbol">Open an ETF or symbol</td></tr>
+                            <tr><th scope="row">ADD XLK VGT</th><td data-i18n="etf.addSymbols">Add one or more symbols to the watchlist</td></tr>
+                            <tr><th scope="row">DEL XLK</th><td data-i18n="etf.removeSymbols">Remove symbols from the watchlist</td></tr>
+                            <tr><th scope="row">1D 5D 1M 6M 1Y</th><td data-i18n="etf.changeRange">Change the chart range</td></tr>
+                            <tr><th scope="row">FULL or F</th><td data-i18n="etf.toggleFullscreen">Toggle full screen</td></tr>
+                            <tr><th scope="row">F1 to F4</th><td data-i18n="etf.panels">Help, watchlist, holdings, heatmap panels</td></tr>
+                            <tr><th scope="row">Arrow up/down</th><td data-i18n="etf.moveWatchlist">Move through the watchlist</td></tr>
+                            <tr><th scope="row">/</th><td data-i18n="etf.focusCommand">Focus the command line</td></tr>
+                            <tr><th scope="row">Esc</th><td data-i18n="etf.closeHelp">Close this help</td></tr>
                         </tbody>
                     </table>
-                    <button type="button" id="help-close" class="key-btn">[CLOSE]</button>
+                    <button type="button" id="help-close" class="key-btn" data-i18n="etf.close">[CLOSE]</button>
                 </div>
             </div>
         </div>
@@ -180,6 +181,7 @@
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
     </div>
 
+    <script src="../i18n.js"></script>
     <script src="demo-data.js"></script>
     <script src="live-data.js"></script>
     <script src="script.js"></script>

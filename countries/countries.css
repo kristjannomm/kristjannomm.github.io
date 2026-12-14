@@ -46,6 +46,23 @@
   outline-offset: 2px;
 }
 
+.destinationRegion:focus,
+.destinationCity:focus {
+  outline: none;
+}
+
+.destinationRegion:focus-visible,
+.destinationCity:focus-visible {
+  stroke: #800080;
+  stroke-width: 2;
+}
+
+.locationKind {
+  color: #555588;
+  font-size: 0.78rem;
+  font-style: italic;
+}
+
 .statusMessage,
 .errorMessage {
   border: 1px solid #000080;
@@ -134,6 +151,10 @@
   cursor: pointer;
 }
 
+.mapInteractive .destinationCountry:not(.countrySelectable) {
+  cursor: default;
+}
+
 .mapInteractive .countryPath:hover {
   fill: #d0d0eb;
 }
@@ -152,6 +173,14 @@
   stroke: #ffffff;
 }
 
+.countryPath.derivedVisited {
+  fill: #18747a;
+}
+
+.countryPath.derivedPlanned {
+  fill: #8db4a2;
+}
+
 .mapInteractive .countryPath.planned:hover {
   fill: #7f7fbf;
 }
@@ -167,6 +196,51 @@
 .countryPath.highlighted {
   stroke: #800080;
   stroke-width: 1.5;
+}
+
+.destinationRegion {
+  fill: #dce5e5;
+  stroke: #526e70;
+  stroke-width: 0.45;
+  vector-effect: non-scaling-stroke;
+}
+
+.destinationRegion.parentVisited {
+  fill: #32868a;
+}
+
+.destinationRegion.parentPlanned {
+  fill: #b7cfc2;
+}
+
+.destinationRegion.selectedVisited {
+  fill: #07545b;
+}
+
+.destinationRegion.selectedPlanned {
+  fill: #789c8b;
+}
+
+.destinationCity {
+  fill: #bd5d2c;
+  stroke: #ffffff;
+  stroke-width: 1;
+  cursor: pointer;
+  vector-effect: non-scaling-stroke;
+}
+
+.destinationCity.visited {
+  fill: #07545b;
+}
+
+.destinationCity.planned {
+  fill: #789c8b;
+}
+
+.destinationRegion.highlighted,
+.destinationCity.highlighted {
+  stroke: #800080;
+  stroke-width: 2;
 }
 
 .hoverReadout {

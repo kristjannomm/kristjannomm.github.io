@@ -17,22 +17,26 @@ const QUOTE_BATCH = 50;
 const REFRESH_MS = 60000;
 const STORAGE_KEY = "etf-terminal-session";
 const MARKET_LABELS = {
-    REGULAR: "MARKET OPEN",
-    PRE: "PRE MARKET",
-    POST: "AFTER HOURS",
-    CLOSED: "MARKET CLOSED",
-    DEMO: "DEMO DATA",
+    REGULAR: "etf.marketOpen",
+    PRE: "etf.preMarket",
+    POST: "etf.afterHours",
+    CLOSED: "etf.marketClosed",
+    DEMO: "etf.demoData",
 };
 const SECTOR_NAMES = {
-    realestate: "Real Estate",
-    consumer_cyclical: "Consumer Cyclical",
-    consumer_defensive: "Consumer Defensive",
-    basic_materials: "Basic Materials",
-    communication_services: "Communication Services",
-    financial_services: "Financial Services",
+    realestate: "etf.realEstate",
+    consumer_cyclical: "etf.consumerCyclical",
+    consumer_defensive: "etf.consumerDefensive",
+    basic_materials: "etf.basicMaterials",
+    communication_services: "etf.communicationServices",
+    financial_services: "etf.financialServices",
 };
 
 const $ = (id) => document.getElementById(id);
+
+function t(key, params) {
+    return window.siteI18n ? window.siteI18n.t(key, params) : key;
+}
 
 const dom = {
     commandForm: $("command-form"),
@@ -137,7 +141,7 @@ function fmtCompact(value) {
 }
 
 function sectorName(key) {
-    const name = SECTOR_NAMES[key] || key.replace(/_/g, " ");
+    const name = SECTOR_NAMES[key] ? t(SECTOR_NAMES[key]) : key.replace(/_/g, " ");
     return name.toUpperCase();
 }
 
@@ -155,7 +159,7 @@ const reportedFallbacks = new Set();
 function reportFallback(message) {
     if (reportedFallbacks.has(message)) return;
     reportedFallbacks.add(message);
-    toast(`${message}, showing demo data`, true);
+    toastLocalized("etf.showingDemo", { message }, true);
 }
 
 async function api(path) {
@@ -181,13 +185,14 @@ async function quoteApi(symbols) {
     const missing = symbols.filter((symbol) => !live[symbol]);
     if (!missing.length) return live;
     const demo = window.DemoData.request(`/api/quote?symbols=${encodeURIComponent(missing.join(","))}`);
-    reportFallback(`No live data for ${missing.join(", ")}`);
+    reportFallback(t("etf.noLiveData", { symbols: missing.join(", ") }));
     return { ...live, ...demo };
 }
 
 let toastTimer = null;
+let activeToast = null;
 
-function toast(message, isError = false) {
+function showToast(message, isError) {
     dom.toast.textContent = message;
     dom.toast.classList.toggle("is-error", isError);
     dom.toast.classList.add("is-visible");
@@ -195,10 +200,21 @@ function toast(message, isError = false) {
     toastTimer = setTimeout(() => dom.toast.classList.remove("is-visible"), 3500);
 }
 
-function showError(message) {
+function toast(message, isError = false) {
+    activeToast = { message, isError };
+    showToast(message, isError);
+}
+
+function toastLocalized(key, params, isError = false) {
+    activeToast = { key, params, isError };
+    showToast(t(key, params), isError);
+}
+
+function showLocalizedError(key, params) {
+    const message = t(key, params);
     if (message === state.lastError) return;
     state.lastError = message;
-    toast(message, true);
+    toastLocalized(key, params, true);
 }
 
 /* Gain and loss palette */
@@ -309,23 +325,26 @@ function readLocalSession() {
     }
 }
 
-function setSyncState(text) {
-    dom.syncState.textContent = text;
+let syncState = { key: "etf.localSession", params: null };
+
+function setSyncState(key, params) {
+    syncState = { key, params: params || null };
+    dom.syncState.textContent = t(key, params);
 }
 
 function loadSession() {
     const local = readLocalSession();
     state.session = sanitizeSession(local);
-    setSyncState(local ? "LOCAL SESSION RESTORED" : "LOCAL SESSION");
+    setSyncState(local ? "etf.localSessionRestored" : "etf.localSession");
 }
 
 function saveSession() {
     state.session.savedAt = new Date().toISOString();
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.session));
-        setSyncState(`LOCAL SAVED ${new Date().toLocaleTimeString("en-GB")}`);
+        setSyncState("etf.localSaved", { time: new Date().toLocaleTimeString("en-GB") });
     } catch {
-        setSyncState("STORAGE UNAVAILABLE");
+        setSyncState("etf.storageUnavailable");
     }
 }
 
@@ -358,7 +377,7 @@ async function refreshQuotes() {
         for (const result of results) Object.assign(state.quotes, result);
         state.lastError = "";
     } catch (error) {
-        showError(`Quotes unavailable: ${error.message}`);
+        showLocalizedError("etf.quotesUnavailable", { message: error.message });
     }
     renderQuotes();
 }
@@ -454,17 +473,17 @@ function selectHolding(symbol) {
 function addSymbols(symbols) {
     const valid = symbols.filter((s) => SYMBOL_RE.test(s));
     if (!valid.length) {
-        toast("Usage: ADD SYMBOL [SYMBOL ...]", true);
+        toastLocalized("etf.usageAdd", null, true);
         return;
     }
     const watchlist = unique([...state.session.watchlist, ...valid]);
     if (watchlist.length > MAX_WATCHLIST) {
-        toast(`Watchlist is limited to ${MAX_WATCHLIST} symbols`, true);
+        toastLocalized("etf.watchlistLimited", { max: MAX_WATCHLIST }, true);
         return;
     }
     state.session.watchlist = watchlist;
     saveSession();
-    toast(`Added ${valid.join(", ")}`);
+    toastLocalized("etf.added", { symbols: valid.join(", ") });
     renderWatchlist();
     refreshQuotes();
 }
@@ -474,11 +493,11 @@ function removeSymbols(symbols) {
     const before = state.session.watchlist.length;
     state.session.watchlist = state.session.watchlist.filter((s) => !remove.has(s));
     if (state.session.watchlist.length === before) {
-        toast(`${symbols.join(", ")} not in watchlist`, true);
+        toastLocalized("etf.notInWatchlist", { symbols: symbols.join(", ") }, true);
         return;
     }
     saveSession();
-    toast(`Removed ${symbols.join(", ")}`);
+    toastLocalized("etf.removed", { symbols: symbols.join(", ") });
     renderWatchlist();
     renderTape();
 }
@@ -559,7 +578,7 @@ function runCommand(text) {
     } else if (!args.length && SYMBOL_RE.test(command)) {
         selectEtf(command);
     } else {
-        toast(`Unknown command: ${text.trim()}`, true);
+        toastLocalized("etf.unknownCommand", { command: text.trim() }, true);
     }
 }
 
@@ -575,17 +594,17 @@ async function toggleFullscreen(force) {
         if (want && !isFullscreen()) await document.documentElement.requestFullscreen({ navigationUI: "hide" });
         else if (!want && isFullscreen()) await document.exitFullscreen();
     } catch {
-        toast("Full screen was blocked by the browser", true);
+        toastLocalized("etf.fullscreenBlocked", null, true);
     }
 }
 
 function updateFullscreenButton() {
-    dom.fullscreenBtn.textContent = isFullscreen() ? "EXIT" : "FULL";
+    dom.fullscreenBtn.textContent = t(isFullscreen() ? "etf.exitFullscreen" : "etf.fullscreen");
 }
 
 function armFullscreenRestore() {
     if (!state.session.fullscreen || isFullscreen()) return;
-    const hint = el("div", { class: "fullscreen-hint" }, "CLICK OR PRESS ANY KEY TO RESUME FULL SCREEN");
+    const hint = el("div", { class: "fullscreen-hint" }, t("etf.fullscreenRestore"));
     document.body.append(hint);
 
     const disarm = () => {
@@ -658,7 +677,7 @@ function renderWatchlist() {
     dom.watchlistCount.textContent = `[${watchlist.length}]`;
     if (!watchlist.length) {
         dom.watchlistBody.replaceChildren(
-            el("tr", { class: "empty-row" }, el("td", { colspan: "5" }, "Empty. Use ADD SYMBOL."))
+            el("tr", { class: "empty-row" }, el("td", { colspan: "5" }, t("etf.emptyWatchlist")))
         );
         return;
     }
@@ -690,8 +709,8 @@ function renderWatchlist() {
                     {
                         type: "button",
                         class: "remove-btn",
-                        title: `Remove ${symbol}`,
-                        "aria-label": `Remove ${symbol}`,
+                        title: t("etf.removeSymbol", { symbol }),
+                        "aria-label": t("etf.removeSymbol", { symbol }),
                         onclick: (event) => {
                             event.stopPropagation();
                             removeSymbols([symbol]);
@@ -712,7 +731,7 @@ function summaryItem(label, value) {
 function renderSummary() {
     const symbol = state.session.selected;
     if (!symbol) {
-        dom.chartTitle.textContent = "NO SECURITY SELECTED";
+        dom.chartTitle.textContent = t("etf.noSecurity");
         dom.summary.replaceChildren();
         return;
     }
@@ -728,13 +747,13 @@ function renderSummary() {
             { class: "summary-change", style: { color } },
             `${directionMarker(quote.changePercent)} ${fmtChange(quote.change)} (${fmtPct(quote.changePercent)})`
         ),
-        summaryItem("PREV", fmtPrice(quote.previousClose)),
-        summaryItem("DAY", range(quote.dayLow, quote.dayHigh)),
-        summaryItem("52W", range(quote.yearLow, quote.yearHigh)),
-        summaryItem("VOL", fmtCompact(quote.volume)),
-        summaryItem("EXP", isNum(fund.expenseRatio) ? fmtWeight(fund.expenseRatio) : "--"),
-        fund.category ? summaryItem("CAT", fund.category.toUpperCase()) : null,
-        quote.exchange ? summaryItem("EXCH", quote.exchange.toUpperCase()) : null
+        summaryItem(t("etf.previous"), fmtPrice(quote.previousClose)),
+        summaryItem(t("etf.day"), range(quote.dayLow, quote.dayHigh)),
+        summaryItem(t("etf.year"), range(quote.yearLow, quote.yearHigh)),
+        summaryItem(t("etf.volume"), fmtCompact(quote.volume)),
+        summaryItem(t("etf.expense"), isNum(fund.expenseRatio) ? fmtWeight(fund.expenseRatio) : "--"),
+        fund.category ? summaryItem(t("etf.category"), fund.category.toUpperCase()) : null,
+        quote.exchange ? summaryItem(t("etf.exchange"), quote.exchange.toUpperCase()) : null
     );
 }
 
@@ -771,7 +790,9 @@ function messageRow(text) {
 function renderHoldingsPanel() {
     const data = state.holdings;
     const { sort, selectedHolding } = state.session;
-    dom.holdingsTitle.textContent = data && data.symbol ? `TOP HOLDINGS ${data.symbol}` : "TOP HOLDINGS";
+    dom.holdingsTitle.textContent = data && data.symbol
+        ? `${t("etf.topHoldings")} ${data.symbol}`
+        : t("etf.topHoldings");
 
     for (const button of dom.sortButtons) {
         const active = button.dataset.sort === sort.key;
@@ -782,20 +803,20 @@ function renderHoldingsPanel() {
 
     if (!data) {
         dom.holdingsMeta.textContent = "";
-        dom.holdingsBody.replaceChildren(messageRow("No ETF selected"));
+        dom.holdingsBody.replaceChildren(messageRow(t("etf.noEtfSelected")));
     } else if (data.loading) {
-        dom.holdingsMeta.textContent = "LOADING";
-        dom.holdingsBody.replaceChildren(messageRow(`Loading holdings for ${data.symbol}...`));
+        dom.holdingsMeta.textContent = t("etf.loading").toUpperCase();
+        dom.holdingsBody.replaceChildren(messageRow(t("etf.loadingHoldings", { symbol: data.symbol })));
     } else if (data.error) {
-        dom.holdingsMeta.textContent = "NO HOLDINGS";
+        dom.holdingsMeta.textContent = t("etf.noHoldings").toUpperCase();
         const detail = data.error === "no holdings data" ? "" : `: ${data.error}`;
-        dom.holdingsBody.replaceChildren(messageRow(`No holdings data for ${data.symbol}${detail}`));
+        dom.holdingsBody.replaceChildren(messageRow(t("etf.noHoldingsData", { symbol: data.symbol, detail })));
     } else {
         const rows = holdingRows();
         const coverage = rows.reduce((sum, row) => sum + (isNum(row.weight) ? row.weight : 0), 0);
         dom.holdingsMeta.textContent = rows.length ? `TOP ${rows.length} = ${fmtWeight(coverage)}` : "";
         if (!rows.length) {
-            dom.holdingsBody.replaceChildren(messageRow("This fund reports no holdings"));
+            dom.holdingsBody.replaceChildren(messageRow(t("etf.fundNoHoldings")));
         } else {
             dom.holdingsBody.replaceChildren(
                 ...rows.map((row) => {
@@ -832,14 +853,14 @@ function renderHoldingInfo() {
     const holdings = (state.holdings && state.holdings.holdings) || [];
     const holding = holdings.find((h) => h.symbol === symbol);
     if (!holding) {
-        dom.holdingInfo.replaceChildren("No holding selected");
+        dom.holdingInfo.replaceChildren(t("etf.noHoldingSelected"));
         return;
     }
     const quote = state.quotes[symbol] || {};
     const color = changeColor(quote.changePercent);
     const range = isNum(quote.dayLow) && isNum(quote.dayHigh) ? `${fmtPrice(quote.dayLow)} .. ${fmtPrice(quote.dayHigh)}` : "--";
     dom.holdingInfo.replaceChildren(
-        el("div", {}, el("strong", {}, symbol), `  ${fmtWeight(holding.weight)} OF FUND`),
+        el("div", {}, el("strong", {}, symbol), `  ${fmtWeight(holding.weight)} ${t("etf.ofFund").toUpperCase()}`),
         el("div", { title: holding.name }, holding.name),
         el(
             "div",
@@ -848,8 +869,8 @@ function renderHoldingInfo() {
             " ",
             el("span", { style: { color } }, `${directionMarker(quote.changePercent)} ${fmtChange(quote.change)} ${fmtPct(quote.changePercent)}`)
         ),
-        el("div", {}, `DAY ${range}`),
-        el("div", {}, `VOL ${fmtCompact(quote.volume)}  1D`)
+        el("div", {}, `${t("etf.day").toUpperCase()} ${range}`),
+        el("div", {}, `${t("etf.volume").toUpperCase()} ${fmtCompact(quote.volume)}  1D`)
     );
 }
 
@@ -866,7 +887,9 @@ function renderHeatmap() {
         .filter((row) => isNum(row.weight) && row.weight > 0)
         .sort((a, b) => b.weight - a.weight);
     if (!rows.length) {
-        const msg = state.holdings && state.holdings.loading ? "Loading..." : "No holdings data";
+        const msg = state.holdings && state.holdings.loading
+            ? t("etf.loading")
+            : t("etf.noHoldingsDataEmpty");
         dom.treemap.replaceChildren(el("div", { class: "panel-meta" }, msg));
         return;
     }
@@ -907,7 +930,9 @@ function renderHeatmap() {
 function renderSectors() {
     const sectors = (state.holdings && state.holdings.sectors) || [];
     if (!sectors.length) {
-        const msg = state.holdings && state.holdings.loading ? "Loading..." : "No sector data";
+        const msg = state.holdings && state.holdings.loading
+            ? t("etf.loading")
+            : t("etf.noSectorData");
         dom.sectors.replaceChildren(el("div", { class: "panel-meta" }, msg));
         return;
     }
@@ -975,12 +1000,12 @@ function marketState(quote) {
 function renderMarketState() {
     const quote = state.quotes[state.session.selected] || {};
     const value = marketState(quote);
-    const label = MARKET_LABELS[value] || "----";
+    const label = MARKET_LABELS[value] ? t(MARKET_LABELS[value]) : "----";
     const time = value && value !== "DEMO" && isNum(quote.time)
         ? new Date(quote.time * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
         : "";
     dom.marketState.textContent = time ? `${label} ${time}` : label;
-    dom.marketState.title = time ? "Time of the last trade in the published Yahoo Finance data" : "";
+    dom.marketState.title = time ? t("etf.lastTradeTitle") : "";
     dom.marketState.classList.toggle("is-open", value === "REGULAR");
     dom.marketState.classList.toggle("is-closed", value === "CLOSED");
 }
@@ -1012,11 +1037,14 @@ function measureCharCell(pre) {
 function formatTick(timestamp, offset, range) {
     const date = new Date((timestamp + offset) * 1000);
     const pad = (n) => String(n).padStart(2, "0");
-    const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+    const locale = window.siteI18n ? window.siteI18n.getLocale() : "en";
+    const month = date.toLocaleDateString(locale, { month: "short", timeZone: "UTC" })
+        .replace(/\.$/, "")
+        .toUpperCase();
     if (range === "1d") return `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
-    if (range === "5d") return `${pad(date.getUTCDate())} ${months[date.getUTCMonth()]} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
-    if (range === "1y") return `${months[date.getUTCMonth()]} ${String(date.getUTCFullYear()).slice(2)}`;
-    return `${pad(date.getUTCDate())} ${months[date.getUTCMonth()]}`;
+    if (range === "5d") return `${pad(date.getUTCDate())} ${month} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
+    if (range === "1y") return `${month} ${String(date.getUTCFullYear()).slice(2)}`;
+    return `${pad(date.getUTCDate())} ${month}`;
 }
 
 function renderAsciiLine(cells) {
@@ -1059,13 +1087,15 @@ function drawAsciiChart(pre, readoutNode, chart, { compact = false, hoverIndex =
     const totalRows = Math.max(4, Math.floor(height / lineH));
 
     if (!chart) {
-        pre.textContent = "LOADING...";
+        pre.textContent = `${t("etf.loading").toUpperCase()}...`;
         setReadout(readoutNode, "");
         return null;
     }
     const points = chart.points || [];
     if (points.length < 2) {
-        const msg = chart.error ? `NO DATA: ${chart.error}` : "NO DATA";
+        const msg = chart.error
+            ? t("etf.noDataReason", { message: chart.error }).toUpperCase()
+            : t("etf.noData").toUpperCase();
         pre.textContent = msg;
         setReadout(readoutNode, "");
         return null;
@@ -1420,5 +1450,15 @@ function init() {
         loadHoldingChart();
     }, REFRESH_MS);
 }
+
+document.addEventListener("site-language-change", () => {
+    renderAll();
+    renderClock();
+    updateFullscreenButton();
+    setSyncState(syncState.key, syncState.params);
+    if (activeToast && activeToast.key) {
+        dom.toast.textContent = t(activeToast.key, activeToast.params);
+    }
+});
 
 init();
