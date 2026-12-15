@@ -15,14 +15,23 @@
 
     async function getJson(path, missingMessage) {
         let response;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
         try {
-            response = await fetch(BASE + path, { cache: "no-cache" });
-        } catch {
+            response = await fetch(BASE + path, { cache: "no-cache", signal: controller.signal });
+        } catch (error) {
+            if (error.name === "AbortError") throw new Error("Live data timed out");
             throw new Error("Live data unreachable");
+        } finally {
+            clearTimeout(timeout);
         }
         if (response.status === 404) throw new Error(missingMessage);
         if (!response.ok) throw new Error(`Live data returned HTTP ${response.status}`);
-        return response.json();
+        try {
+            return await response.json();
+        } catch {
+            throw new Error("Live data returned invalid JSON");
+        }
     }
 
     function snapshot() {
@@ -52,6 +61,9 @@
             .map((s) => s.trim().toUpperCase())
             .filter(Boolean);
         const data = await snapshot();
+        if (!data || typeof data !== "object" || !data.quotes || typeof data.quotes !== "object") {
+            throw new Error("Live quote snapshot is invalid");
+        }
         const result = {};
         for (const symbol of symbols) {
             if (data.quotes[symbol]) result[symbol] = data.quotes[symbol];
@@ -63,15 +75,20 @@
         const symbol = parseSymbol(raw);
         if (!VALID_RANGES.has(range)) throw new Error(`Invalid range: ${range}`);
         const data = await snapshot();
-        if (!data.quotes[symbol]) throw new Error(`No live data for ${symbol}`);
+        if (!data || typeof data !== "object" || !data.quotes || typeof data.quotes !== "object" || !data.quotes[symbol]) {
+            throw new Error(`No live data for ${symbol}`);
+        }
         const charts = await getJson(`charts/${fileName(symbol)}`, `No live data for ${symbol}`);
-        if (!charts[range]) throw new Error(`No live ${range} chart for ${symbol}`);
+        if (!charts || typeof charts !== "object" || !charts[range]) throw new Error(`No live ${range} chart for ${symbol}`);
         return charts[range];
     }
 
     async function getHoldings(raw) {
         const symbol = parseSymbol(raw);
-        await snapshot();
+        const data = await snapshot();
+        if (!data || typeof data !== "object" || !data.quotes || typeof data.quotes !== "object") {
+            throw new Error("Live quote snapshot is invalid");
+        }
         return getJson(`holdings/${fileName(symbol)}`, `No live holdings for ${symbol}`);
     }
 

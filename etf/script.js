@@ -93,7 +93,9 @@ const state = {
     chartGeneration: 0,
     holdingChartGeneration: 0,
     lastError: "",
+    apiCache: new Map(),
     unloading: false,
+    helpReturnFocus: null,
 };
 
 const palette = {};
@@ -121,6 +123,24 @@ function isNum(value) {
     return typeof value === "number" && Number.isFinite(value);
 }
 
+function normalizeQuote(quote) {
+    if (!quote || typeof quote !== "object") return null;
+    const normalized = { ...quote };
+    const numericKeys = [
+        "price", "change", "changePercent", "previousClose", "dayLow", "dayHigh",
+        "yearLow", "yearHigh", "volume", "time",
+    ];
+    for (const key of numericKeys) {
+        if (typeof normalized[key] !== "number" || !Number.isFinite(normalized[key])) {
+            normalized[key] = null;
+        }
+    }
+    if (typeof normalized.longName !== "string") normalized.longName = null;
+    if (typeof normalized.exchange !== "string") normalized.exchange = null;
+    if (typeof normalized.marketState !== "string") normalized.marketState = null;
+    return normalized;
+}
+
 function normalizeHoldings(data) {
     if (!data || typeof data !== "object") return { error: "invalid holdings data" };
     return {
@@ -136,13 +156,17 @@ function normalizeHoldings(data) {
             }))
             : [],
         sectors: Array.isArray(data.sectors)
-            ? data.sectors.filter((sector) => sector && typeof sector.sector === "string" && isNum(sector.weight))
+            ? data.sectors
+                .filter((sector) => sector && typeof sector.sector === "string" && isNum(sector.weight) && sector.weight > 0)
+                .map((sector) => ({ sector: sector.sector, weight: sector.weight }))
             : [],
     };
 }
 
-function normalizeChart(data) {
-    if (!data || typeof data !== "object") return { error: "invalid chart data", points: [] };
+function normalizeChart(data, fallbackRange = null) {
+    if (!data || typeof data !== "object") {
+        return { error: "invalid chart data", points: [], range: RANGES.includes(fallbackRange) ? fallbackRange : null };
+    }
     const points = Array.isArray(data.points)
         ? data.points.filter((point) => Array.isArray(point) && isNum(point[0]) && isNum(point[1]))
             .map((point) => [point[0], point[1]])
@@ -151,13 +175,16 @@ function normalizeChart(data) {
         ...data,
         points,
         previousClose: isNum(data.previousClose) ? data.previousClose : null,
-        range: RANGES.includes(data.range) ? data.range : null,
+        range: RANGES.includes(data.range) ? data.range : RANGES.includes(fallbackRange) ? fallbackRange : null,
     };
 }
 
 function normalizeQuotes(value) {
-    if (!value || typeof value !== "object") return {};
-    return Object.fromEntries(Object.entries(value).filter(([, quote]) => quote && typeof quote === "object"));
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    const entries = Object.entries(value)
+        .map(([symbol, quote]) => [symbol, normalizeQuote(quote)])
+        .filter(([symbol, quote]) => SYMBOL_RE.test(symbol) && quote);
+    return Object.fromEntries(entries);
 }
 
 function fmtPrice(value) {
@@ -207,14 +234,24 @@ function reportFallback(message) {
     toastLocalized("etf.showingDemo", { message }, true);
 }
 
-async function api(path) {
+async function api(path, cacheMs = 0) {
+    const cached = cacheMs > 0 ? state.apiCache.get(path) : null;
+    if (cached && Date.now() - cached.at < cacheMs) return cached.data;
+
+    let data;
+    let effectiveCacheMs = cacheMs;
     try {
-        return await window.LiveData.request(path);
+        data = await window.LiveData.request(path);
     } catch (error) {
-        const data = window.DemoData.request(path);
+        data = window.DemoData.request(path);
+        effectiveCacheMs = Math.min(effectiveCacheMs, 15000);
         reportFallback(error.message);
-        return data;
     }
+    if (effectiveCacheMs > 0) {
+        state.apiCache.set(path, { at: Date.now(), data });
+        if (state.apiCache.size > 100) state.apiCache.delete(state.apiCache.keys().next().value);
+    }
+    return data;
 }
 
 async function quoteApi(symbols) {
@@ -336,7 +373,7 @@ function sanitizeSession(input) {
             : savedWatchlist;
         session.watchlist = unique(migratedWatchlist).slice(0, MAX_WATCHLIST);
     }
-    if (typeof input.selected === "string" && SYMBOL_RE.test(input.selected)) {
+    if (typeof input.selected === "string" && session.watchlist.includes(input.selected) && SYMBOL_RE.test(input.selected)) {
         session.selected = input.selected;
     } else {
         session.selected = session.watchlist[0] || null;
@@ -434,7 +471,7 @@ async function loadHoldings() {
     renderHoldingsPanel();
     if (!symbol) return;
     try {
-        const data = normalizeHoldings(await api(`/api/holdings/${encodeURIComponent(symbol)}`));
+        const data = normalizeHoldings(await api(`/api/holdings/${encodeURIComponent(symbol)}`, 300000));
         if (generation !== state.holdingsGeneration || state.session.selected !== symbol) return;
         state.holdings = data;
         const symbols = data.holdings.map((h) => h.symbol).filter(Boolean);
@@ -462,7 +499,7 @@ async function loadChart() {
         return;
     }
     try {
-        const data = normalizeChart(await api(`/api/chart/${encodeURIComponent(selected)}?range=${range}`));
+        const data = normalizeChart(await api(`/api/chart/${encodeURIComponent(selected)}?range=${range}`, 45000), range);
         if (generation !== state.chartGeneration || state.session.selected !== selected || state.session.range !== range) return;
         state.chart = data;
     } catch (error) {
@@ -481,7 +518,7 @@ async function loadHoldingChart() {
         return;
     }
     try {
-        const data = normalizeChart(await api(`/api/chart/${encodeURIComponent(symbol)}?range=1d`));
+        const data = normalizeChart(await api(`/api/chart/${encodeURIComponent(symbol)}?range=1d`, 45000), "1d");
         if (generation !== state.holdingChartGeneration || state.session.selectedHolding !== symbol) return;
         state.holdingChart = data;
     } catch (error) {
@@ -608,8 +645,17 @@ function moveSelection(step) {
 }
 
 function showHelp(visible) {
-    dom.help.hidden = !visible;
-    if (visible) dom.helpClose.focus();
+    if (visible) {
+        state.helpReturnFocus = document.activeElement;
+        dom.help.hidden = false;
+        dom.helpClose.focus();
+        document.body.classList.add("has-overlay");
+    } else {
+        dom.help.hidden = true;
+        document.body.classList.remove("has-overlay");
+        if (state.helpReturnFocus instanceof HTMLElement) state.helpReturnFocus.focus();
+        state.helpReturnFocus = null;
+    }
 }
 
 function runCommand(text) {
@@ -765,6 +811,7 @@ function renderWatchlist() {
                 title: quote.longName || symbol,
                 role: "button",
                 tabindex: "0",
+                "aria-selected": String(isSelected),
                 dataset: { symbol },
             },
             el(
@@ -848,7 +895,10 @@ function holdingRows() {
         const right = b[key];
         const leftMissing = left === null || left === undefined;
         const rightMissing = right === null || right === undefined;
-        if (leftMissing || rightMissing) return leftMissing - rightMissing;
+        if (leftMissing || rightMissing) {
+            if (leftMissing && rightMissing) return 0;
+            return leftMissing ? 1 : -1;
+        }
         if (typeof left === "string") return left.localeCompare(right) * factor;
         return (left - right) * factor;
     });
@@ -870,6 +920,8 @@ function renderHoldingsPanel() {
         const active = button.dataset.sort === sort.key;
         button.classList.toggle("is-active", active);
         button.classList.toggle("is-asc", active && sort.dir === "asc");
+        const header = button.closest("th");
+        if (header) header.setAttribute("aria-sort", active ? (sort.dir === "asc" ? "ascending" : "descending") : "none");
         button.classList.toggle("is-desc", active && sort.dir === "desc");
     }
 
@@ -899,6 +951,7 @@ function renderHoldingsPanel() {
                             class: isSelected ? "is-selected" : "",
                             role: row.symbol ? "button" : null,
                             tabindex: row.symbol ? "0" : null,
+                            "aria-selected": row.symbol ? String(isSelected) : null,
                             dataset: row.symbol ? { holdingSymbol: row.symbol } : {},
                         },
                         el(
@@ -1003,6 +1056,7 @@ function renderHeatmap() {
             {
                 type: "button",
                 class: `heat-cell${isSelected ? " is-selected" : ""}`,
+                "aria-pressed": String(isSelected),
                 title: `${row.name}  ${fmtWeight(row.weight)}  ${fmtPct(row.changePercent)}`,
                 style: {
                     background: fillColor,
@@ -1096,7 +1150,7 @@ function marketState(quote) {
     const now = Date.now() / 1000;
     for (const [name, value] of [["regular", "REGULAR"], ["pre", "PRE"], ["post", "POST"]]) {
         const period = quote.periods[name];
-        if (period && period[0] <= now && now < period[1]) return value;
+        if (Array.isArray(period) && isNum(period[0]) && isNum(period[1]) && period[0] <= now && now < period[1]) return value;
     }
     return "CLOSED";
 }
@@ -1533,6 +1587,21 @@ function bindEvents() {
             else togglePanel(action);
             return;
         }
+        if (event.key === "Tab" && !dom.help.hidden) {
+            const focusable = [...dom.help.querySelectorAll("button:not([disabled]), [href], [tabindex]:not([tabindex='-1'])")]
+                .filter((element) => !element.hidden);
+            if (!focusable.length) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+            return;
+        }
         if (event.key === "Escape") {
             if (!dom.help.hidden) showHelp(false);
             else if (isTyping(event)) {
@@ -1551,6 +1620,20 @@ function bindEvents() {
         } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();
             moveSelection(event.key === "ArrowDown" ? 1 : -1);
+        }
+    });
+
+    window.addEventListener("storage", (event) => {
+        if (event.key !== STORAGE_KEY || !event.newValue) return;
+        try {
+            state.session = sanitizeSession(JSON.parse(event.newValue));
+            renderAll();
+            loadChart();
+            loadHoldings();
+            refreshQuotes();
+            setSyncState("etf.localSessionRestored");
+        } catch {
+            setSyncState("etf.storageUnavailable");
         }
     });
 
