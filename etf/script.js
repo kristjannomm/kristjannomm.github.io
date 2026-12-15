@@ -71,6 +71,7 @@ const dom = {
     legendBar: $("legend-bar"),
     sectors: $("sectors"),
     tapeTrack: $("tape-track"),
+    tapeToggle: $("tape-toggle"),
     help: $("help"),
     helpClose: $("help-close"),
     toast: $("toast"),
@@ -87,6 +88,10 @@ const state = {
     chartGeometry: null,
     holdingChartGeometry: null,
     renderedQuoteValues: new Map(),
+    quoteGeneration: 0,
+    holdingsGeneration: 0,
+    chartGeneration: 0,
+    holdingChartGeneration: 0,
     lastError: "",
     unloading: false,
 };
@@ -114,6 +119,45 @@ function el(tag, props = {}, ...children) {
 
 function isNum(value) {
     return typeof value === "number" && Number.isFinite(value);
+}
+
+function normalizeHoldings(data) {
+    if (!data || typeof data !== "object") return { error: "invalid holdings data" };
+    return {
+        ...data,
+        holdings: Array.isArray(data.holdings)
+            ? data.holdings.filter((holding) => holding && typeof holding === "object").map((holding) => ({
+                ...holding,
+                symbol: typeof holding.symbol === "string" && SYMBOL_RE.test(holding.symbol)
+                    ? holding.symbol
+                    : null,
+                name: typeof holding.name === "string" ? holding.name : "--",
+                weight: isNum(holding.weight) ? holding.weight : null,
+            }))
+            : [],
+        sectors: Array.isArray(data.sectors)
+            ? data.sectors.filter((sector) => sector && typeof sector.sector === "string" && isNum(sector.weight))
+            : [],
+    };
+}
+
+function normalizeChart(data) {
+    if (!data || typeof data !== "object") return { error: "invalid chart data", points: [] };
+    const points = Array.isArray(data.points)
+        ? data.points.filter((point) => Array.isArray(point) && isNum(point[0]) && isNum(point[1]))
+            .map((point) => [point[0], point[1]])
+        : [];
+    return {
+        ...data,
+        points,
+        previousClose: isNum(data.previousClose) ? data.previousClose : null,
+        range: RANGES.includes(data.range) ? data.range : null,
+    };
+}
+
+function normalizeQuotes(value) {
+    if (!value || typeof value !== "object") return {};
+    return Object.fromEntries(Object.entries(value).filter(([, quote]) => quote && typeof quote === "object"));
 }
 
 function fmtPrice(value) {
@@ -183,6 +227,7 @@ async function quoteApi(symbols) {
         reportFallback(error.message);
         return data;
     }
+    live = normalizeQuotes(live);
     const missing = symbols.filter((symbol) => !live[symbol]);
     if (!missing.length) return live;
     const demo = window.DemoData.request(`/api/quote?symbols=${encodeURIComponent(missing.join(","))}`);
@@ -359,6 +404,7 @@ function quoteSymbols() {
 }
 
 async function refreshQuotes() {
+    const generation = ++state.quoteGeneration;
     const symbols = quoteSymbols();
     if (!symbols.length) {
         renderQuotes();
@@ -370,22 +416,26 @@ async function refreshQuotes() {
     }
     try {
         const results = await Promise.all(batches.map(quoteApi));
-        for (const result of results) Object.assign(state.quotes, result);
+        if (generation !== state.quoteGeneration) return;
+        for (const result of results) Object.assign(state.quotes, normalizeQuotes(result));
         state.lastError = "";
     } catch (error) {
-        showLocalizedError("etf.quotesUnavailable", { message: error.message });
+        if (generation === state.quoteGeneration) {
+            showLocalizedError("etf.quotesUnavailable", { message: error.message });
+        }
     }
     renderQuotes();
 }
 
 async function loadHoldings() {
     const symbol = state.session.selected;
+    const generation = ++state.holdingsGeneration;
     state.holdings = symbol ? { loading: true, symbol } : null;
     renderHoldingsPanel();
     if (!symbol) return;
     try {
-        const data = await api(`/api/holdings/${encodeURIComponent(symbol)}`);
-        if (state.session.selected !== symbol) return;
+        const data = normalizeHoldings(await api(`/api/holdings/${encodeURIComponent(symbol)}`));
+        if (generation !== state.holdingsGeneration || state.session.selected !== symbol) return;
         state.holdings = data;
         const symbols = data.holdings.map((h) => h.symbol).filter(Boolean);
         if (!symbols.includes(state.session.selectedHolding)) {
@@ -393,7 +443,7 @@ async function loadHoldings() {
             saveSession();
         }
     } catch (error) {
-        if (state.session.selected !== symbol) return;
+        if (generation !== state.holdingsGeneration || state.session.selected !== symbol) return;
         state.holdings = { error: error.message, symbol };
         state.session.selectedHolding = null;
     }
@@ -405,17 +455,18 @@ async function loadHoldings() {
 
 async function loadChart() {
     const { selected, range } = state.session;
+    const generation = ++state.chartGeneration;
     if (!selected) {
         state.chart = null;
         drawMainChart();
         return;
     }
     try {
-        const data = await api(`/api/chart/${encodeURIComponent(selected)}?range=${range}`);
-        if (state.session.selected !== selected || state.session.range !== range) return;
+        const data = normalizeChart(await api(`/api/chart/${encodeURIComponent(selected)}?range=${range}`));
+        if (generation !== state.chartGeneration || state.session.selected !== selected || state.session.range !== range) return;
         state.chart = data;
     } catch (error) {
-        if (state.session.selected !== selected || state.session.range !== range) return;
+        if (generation !== state.chartGeneration || state.session.selected !== selected || state.session.range !== range) return;
         state.chart = { error: error.message, points: [] };
     }
     drawMainChart();
@@ -423,17 +474,18 @@ async function loadChart() {
 
 async function loadHoldingChart() {
     const symbol = state.session.selectedHolding;
+    const generation = ++state.holdingChartGeneration;
     if (!symbol) {
         state.holdingChart = null;
         drawHoldingChart();
         return;
     }
     try {
-        const data = await api(`/api/chart/${encodeURIComponent(symbol)}?range=1d`);
-        if (state.session.selectedHolding !== symbol) return;
+        const data = normalizeChart(await api(`/api/chart/${encodeURIComponent(symbol)}?range=1d`));
+        if (generation !== state.holdingChartGeneration || state.session.selectedHolding !== symbol) return;
         state.holdingChart = data;
     } catch (error) {
-        if (state.session.selectedHolding !== symbol) return;
+        if (generation !== state.holdingChartGeneration || state.session.selectedHolding !== symbol) return;
         state.holdingChart = { error: error.message, points: [] };
     }
     drawHoldingChart();
@@ -486,16 +538,32 @@ function addSymbols(symbols) {
 
 function removeSymbols(symbols) {
     const remove = new Set(symbols);
-    const before = state.session.watchlist.length;
-    state.session.watchlist = state.session.watchlist.filter((s) => !remove.has(s));
+    const previousWatchlist = state.session.watchlist;
+    const removedSelected = remove.has(state.session.selected);
+    const before = previousWatchlist.length;
+    state.session.watchlist = previousWatchlist.filter((s) => !remove.has(s));
     if (state.session.watchlist.length === before) {
         toastLocalized("etf.notInWatchlist", { symbols: symbols.join(", ") }, true);
         return;
     }
+
+    if (removedSelected) {
+        const removedIndex = previousWatchlist.findIndex((symbol) => remove.has(symbol));
+        const nextSymbol = state.session.watchlist[Math.min(Math.max(removedIndex, 0), state.session.watchlist.length - 1)] || null;
+        state.session.selected = nextSymbol;
+        state.session.selectedHolding = null;
+        state.chart = null;
+        state.holdingChart = null;
+    }
+
     saveSession();
     toastLocalized("etf.removed", { symbols: symbols.join(", ") });
-    renderWatchlist();
-    renderTape();
+    renderAll();
+    if (removedSelected) {
+        loadChart();
+        loadHoldings();
+    }
+    refreshQuotes();
 }
 
 function setRange(range) {
@@ -695,7 +763,9 @@ function renderWatchlist() {
             {
                 class: isSelected ? "is-selected" : "",
                 title: quote.longName || symbol,
-                onclick: () => selectEtf(symbol),
+                role: "button",
+                tabindex: "0",
+                dataset: { symbol },
             },
             el(
                 "td",
@@ -716,10 +786,7 @@ function renderWatchlist() {
                         class: "remove-btn",
                         title: t("etf.removeSymbol", { symbol }),
                         "aria-label": t("etf.removeSymbol", { symbol }),
-                        onclick: (event) => {
-                            event.stopPropagation();
-                            removeSymbols([symbol]);
-                        },
+                        dataset: { removeSymbol: symbol },
                     },
                     "x"
                 )
@@ -830,7 +897,9 @@ function renderHoldingsPanel() {
                         "tr",
                         {
                             class: isSelected ? "is-selected" : "",
-                            onclick: () => selectHolding(row.symbol),
+                            role: row.symbol ? "button" : null,
+                            tabindex: row.symbol ? "0" : null,
+                            dataset: row.symbol ? { holdingSymbol: row.symbol } : {},
                         },
                         el(
                             "td",
@@ -1143,7 +1212,9 @@ function drawAsciiChart(pre, readoutNode, chart, { compact = false, hoverIndex =
     const plotRows = Math.max(3, totalRows - xAxisRows);
 
     const closes = points.map((p) => p[1]);
-    const base = isNum(chart.previousClose) ? chart.previousClose : closes[0];
+    const base = isNum(chart.previousClose) && chart.previousClose !== 0
+        ? chart.previousClose
+        : closes[0] !== 0 ? closes[0] : 1;
     let min = Math.min(...closes, base);
     let max = Math.max(...closes, base);
     if (max === min) {
@@ -1366,6 +1437,38 @@ function bindChartHover(pre, getGeometry, getHover, setHover, redraw) {
 }
 
 function bindEvents() {
+    dom.watchlistBody.addEventListener("click", (event) => {
+        const removeButton = event.target.closest("[data-remove-symbol]");
+        if (removeButton) {
+            event.stopPropagation();
+            removeSymbols([removeButton.dataset.removeSymbol]);
+            return;
+        }
+        const row = event.target.closest("tr[data-symbol]");
+        if (row) selectEtf(row.dataset.symbol);
+    });
+
+    dom.watchlistBody.addEventListener("keydown", (event) => {
+        const row = event.target.closest("tr[data-symbol]");
+        if (row && (event.key === "Enter" || event.key === " ")) {
+            event.preventDefault();
+            selectEtf(row.dataset.symbol);
+        }
+    });
+
+    dom.holdingsBody.addEventListener("click", (event) => {
+        const row = event.target.closest("tr[data-holding-symbol]");
+        if (row) selectHolding(row.dataset.holdingSymbol);
+    });
+
+    dom.holdingsBody.addEventListener("keydown", (event) => {
+        const row = event.target.closest("tr[data-holding-symbol]");
+        if (row && (event.key === "Enter" || event.key === " ")) {
+            event.preventDefault();
+            selectHolding(row.dataset.holdingSymbol);
+        }
+    });
+
     dom.commandForm.addEventListener("submit", (event) => {
         event.preventDefault();
         const text = dom.commandInput.value;
@@ -1374,6 +1477,15 @@ function bindEvents() {
     });
 
     dom.fullscreenBtn.addEventListener("click", () => toggleFullscreen());
+    dom.tapeToggle.addEventListener("click", () => {
+        const paused = dom.tapeTrack.classList.toggle("is-paused");
+        dom.tapeToggle.classList.toggle("is-paused", paused);
+        dom.tapeToggle.setAttribute("aria-pressed", String(paused));
+        dom.tapeToggle.textContent = paused ? "▶" : "Ⅱ";
+        const labelKey = paused ? "etf.resumeTape" : "etf.pauseTape";
+        dom.tapeToggle.title = t(labelKey);
+        dom.tapeToggle.setAttribute("aria-label", t(labelKey));
+    });
     dom.helpClose.addEventListener("click", () => showHelp(false));
     dom.help.addEventListener("click", (event) => {
         if (event.target === dom.help) showHelp(false);
@@ -1491,6 +1603,13 @@ document.addEventListener("site-language-change", () => {
     renderClock();
     updateFullscreenButton();
     setSyncState(syncState.key, syncState.params);
+    if (dom.tapeToggle) {
+        const paused = dom.tapeTrack.classList.contains("is-paused");
+        const labelKey = paused ? "etf.resumeTape" : "etf.pauseTape";
+        dom.tapeToggle.title = t(labelKey);
+        dom.tapeToggle.setAttribute("aria-label", t(labelKey));
+        dom.tapeToggle.textContent = paused ? "▶" : "Ⅱ";
+    }
     if (activeToast && activeToast.key) {
         dom.toast.textContent = t(activeToast.key, activeToast.params);
     }

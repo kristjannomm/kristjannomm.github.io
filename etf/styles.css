@@ -406,6 +406,11 @@ button {
     background: var(--select);
 }
 
+.grid-table tbody tr:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: -2px;
+}
+
 .ticker {
     color: var(--amber);
     font-weight: 700;
@@ -446,7 +451,9 @@ button {
     padding: 0 2px;
 }
 
-.grid-table tr:hover .remove-btn {
+.grid-table tr:hover .remove-btn,
+.grid-table tr:focus-within .remove-btn,
+.remove-btn:focus-visible {
     visibility: visible;
 }
 
@@ -853,6 +860,8 @@ button {
 /* Ticker tape */
 
 .tape {
+    display: flex;
+    align-items: center;
     overflow: hidden;
     padding: 3px 0;
     background: var(--panel-head);
@@ -860,13 +869,29 @@ button {
     white-space: nowrap;
 }
 
+.tape-toggle {
+    flex: 0 0 auto;
+    min-width: 28px;
+    margin: 0 4px;
+    border: 0;
+    background: transparent;
+    color: var(--amber);
+    cursor: pointer;
+}
+
+.tape-toggle.is-paused {
+    color: var(--muted);
+}
+
 .tape-track {
     display: inline-block;
+    flex: 0 0 auto;
     animation: tape-scroll 36s linear infinite;
     font-variant-numeric: tabular-nums;
 }
 
-.tape:hover .tape-track {
+.tape:hover .tape-track,
+.tape-track.is-paused {
     animation-play-state: paused;
 }
 
@@ -885,7 +910,8 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
     .value-flash-up,
-    .value-flash-down {
+    .value-flash-down,
+    .tape-track {
         animation: none;
     }
 }
