@@ -696,6 +696,38 @@ button {
     font-weight: 700;
 }
 
+.value-flash-up {
+    animation: value-flash-up 900ms ease-out;
+}
+
+.value-flash-down {
+    animation: value-flash-down 900ms ease-out;
+}
+
+@keyframes value-flash-up {
+    0%,
+    35% {
+        background-color: var(--gain-fill);
+        color: var(--gain);
+    }
+
+    100% {
+        background-color: transparent;
+    }
+}
+
+@keyframes value-flash-down {
+    0%,
+    35% {
+        background-color: var(--loss-fill);
+        color: var(--loss);
+    }
+
+    100% {
+        background-color: transparent;
+    }
+}
+
 /* ASCII Heatmap and Sectors */
 
 .treemap {
@@ -849,6 +881,13 @@ button {
 .tape-sep {
     margin-left: 16px;
     color: var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .value-flash-up,
+    .value-flash-down {
+        animation: none;
+    }
 }
 
 @keyframes tape-scroll {

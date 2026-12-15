@@ -86,6 +86,7 @@ const state = {
     holdingHoverIndex: null,
     chartGeometry: null,
     holdingChartGeometry: null,
+    renderedQuoteValues: new Map(),
     lastError: "",
     unloading: false,
 };
@@ -662,13 +663,22 @@ function renderRange() {
     }
 }
 
-function pctCell(pct) {
+function quoteFlashClass(symbol, field, value, surface) {
+    if (!symbol || !isNum(value)) return "";
+    const key = `${surface}:${symbol}:${field}`;
+    const previous = state.renderedQuoteValues.get(key);
+    state.renderedQuoteValues.set(key, value);
+    if (!isNum(previous) || previous === value) return "";
+    return value > previous ? "value-flash-up" : "value-flash-down";
+}
+
+function pctCell(pct, flashClass = "") {
     const color = changeColor(pct);
     const fill = changeColor(pct, "fill");
     return el(
         "td",
         { class: "num" },
-        el("span", { class: "pct-chip", style: { background: fill, color, borderColor: color } }, fmtPct(pct))
+        el("span", { class: `pct-chip ${flashClass}`, style: { background: fill, color, borderColor: color } }, fmtPct(pct))
     );
 }
 
@@ -835,9 +845,17 @@ function renderHoldingsPanel() {
                         ),
                         el("td", { class: "cell-name", title: row.name }, row.name),
                         el("td", { class: "num" }, fmtWeight(row.weight)),
-                        el("td", { class: "num" }, fmtPrice(row.price)),
-                        el("td", { class: "num", style: { color: changeColor(row.changePercent) } }, fmtChange(row.change)),
-                        pctCell(row.changePercent)
+                        el(
+                            "td",
+                            { class: "num" },
+                            el("span", { class: quoteFlashClass(row.symbol, "price", row.price, "holdings") }, fmtPrice(row.price))
+                        ),
+                        el(
+                            "td",
+                            { class: "num", style: { color: changeColor(row.changePercent) } },
+                            el("span", { class: quoteFlashClass(row.symbol, "change", row.change, "holdings") }, fmtChange(row.change))
+                        ),
+                        pctCell(row.changePercent, quoteFlashClass(row.symbol, "changePercent", row.changePercent, "holdings"))
                     );
                 })
             );
@@ -865,9 +883,27 @@ function renderHoldingInfo() {
         el(
             "div",
             {},
-            el("span", { class: "holding-price" }, fmtPrice(quote.price)),
+            el(
+                "span",
+                { class: `holding-price ${quoteFlashClass(symbol, "price", quote.price, "holding-info")}` },
+                fmtPrice(quote.price)
+            ),
             " ",
-            el("span", { style: { color } }, `${directionMarker(quote.changePercent)} ${fmtChange(quote.change)} ${fmtPct(quote.changePercent)}`)
+            el(
+                "span",
+                { style: { color } },
+                el(
+                    "span",
+                    { class: quoteFlashClass(symbol, "change", quote.change, "holding-info") },
+                    `${directionMarker(quote.changePercent)} ${fmtChange(quote.change)}`
+                ),
+                " ",
+                el(
+                    "span",
+                    { class: quoteFlashClass(symbol, "changePercent", quote.changePercent, "holding-info") },
+                    fmtPct(quote.changePercent)
+                )
+            )
         ),
         el("div", {}, `${t("etf.day").toUpperCase()} ${range}`),
         el("div", {}, `${t("etf.volume").toUpperCase()} ${fmtCompact(quote.volume)}  1D`)
@@ -919,7 +955,11 @@ function renderHeatmap() {
             el(
                 "span",
                 { class: "heat-bot", style: { color: textColor } },
-                el("span", { class: "heat-pct" }, `${mark} ${fmtPct(row.changePercent)}`),
+                el(
+                    "span",
+                    { class: `heat-pct ${quoteFlashClass(row.symbol, "changePercent", row.changePercent, "heatmap")}` },
+                    `${mark} ${fmtPct(row.changePercent)}`
+                ),
                 el("span", { class: "heat-meter" }, heatMeter(row.changePercent))
             )
         );
