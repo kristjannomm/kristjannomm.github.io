@@ -72,12 +72,8 @@ def build_regions(
         )
         source_type = str(source_properties.get("type_en") or source_properties.get("type") or "")
         normalized_type = source_type.casefold()
-        if (
-            normalized_type in LOWER_LEVEL_TYPES
-            and (
-                source_parent_code not in REGION_GROUPING_CODES
-                or not source_properties.get("region")
-            )
+        if normalized_type in LOWER_LEVEL_TYPES and (
+            source_parent_code not in REGION_GROUPING_CODES or not source_properties.get("region")
         ):
             continue
         region_code = source_properties.get("iso_3166_2")
@@ -95,15 +91,18 @@ def build_regions(
             feature_id = region_code or source_properties.get("m1_code") or fallback_code
             display_name = source_properties.get("name_en") or source_properties["name"]
             output_type = source_type
-        region = regions.setdefault(region_key, {
-            "id": feature_id,
-            "name": display_name,
-            "parentCode": parent_code,
-            "parentKey": parent_key,
-            "regionCode": region_code,
-            "type": output_type,
-            "geometries": [],
-        })
+        region = regions.setdefault(
+            region_key,
+            {
+                "id": feature_id,
+                "name": display_name,
+                "parentCode": parent_code,
+                "parentKey": parent_key,
+                "regionCode": region_code,
+                "type": output_type,
+                "geometries": [],
+            },
+        )
         region["geometries"].append(shape(source_feature["geometry"]))
 
     features = []
@@ -114,18 +113,20 @@ def build_regions(
             geometry = geometry.buffer(0)
         geometry_data = mapping(geometry)
         geometry_data["coordinates"] = round_coordinates(geometry_data["coordinates"])
-        features.append({
-            "type": "Feature",
-            "id": region["id"],
-            "properties": {
-                "name": region["name"],
-                "parentCode": region["parentCode"],
-                "parentKey": region["parentKey"],
-                "regionCode": region["regionCode"],
-                "type": region["type"],
-            },
-            "geometry": geometry_data,
-        })
+        features.append(
+            {
+                "type": "Feature",
+                "id": region["id"],
+                "properties": {
+                    "name": region["name"],
+                    "parentCode": region["parentCode"],
+                    "parentKey": region["parentKey"],
+                    "regionCode": region["regionCode"],
+                    "type": region["type"],
+                },
+                "geometry": geometry_data,
+            }
+        )
 
     output = {
         "type": "FeatureCollection",
