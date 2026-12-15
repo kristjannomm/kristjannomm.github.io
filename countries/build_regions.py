@@ -65,13 +65,21 @@ def build_regions(
         source_parent_name = source_properties["admin"]
         parent_code, parent_key = PARENT_OVERRIDES.get(
             source_parent_name,
-            (source_parent_code, numeric_by_alpha3.get(source_parent_code, "name:" + source_parent_name)),
+            (
+                source_parent_code,
+                numeric_by_alpha3.get(source_parent_code, "name:" + source_parent_name),
+            ),
         )
         source_type = str(source_properties.get("type_en") or source_properties.get("type") or "")
         normalized_type = source_type.casefold()
-        if normalized_type in LOWER_LEVEL_TYPES:
-            if source_parent_code not in REGION_GROUPING_CODES or not source_properties.get("region"):
-                continue
+        if (
+            normalized_type in LOWER_LEVEL_TYPES
+            and (
+                source_parent_code not in REGION_GROUPING_CODES
+                or not source_properties.get("region")
+            )
+        ):
+            continue
         region_code = source_properties.get("iso_3166_2")
         fallback_code = source_properties.get("m1_code") or source_properties["name"]
         group_name = source_properties.get("region")

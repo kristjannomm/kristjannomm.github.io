@@ -201,11 +201,6 @@ function showToast(message, isError) {
     toastTimer = setTimeout(() => dom.toast.classList.remove("is-visible"), 3500);
 }
 
-function toast(message, isError = false) {
-    activeToast = { message, isError };
-    showToast(message, isError);
-}
-
 function toastLocalized(key, params, isError = false) {
     activeToast = { key, params, isError };
     showToast(t(key, params), isError);
